@@ -119,9 +119,23 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Implicazione tecnica:** l'elaborazione ad alta risoluzione può avvenire in background subito dopo lo scatto, con le foto nascoste fino allo sviluppo. L'attesa "narrativa" assorbe quindi i tempi di elaborazione (D-001). Serve una notifica locale a sviluppo pronto.
 - **Alternative scartate:** ogni foto con la propria attesa (si perde il senso del rullino); orario fisso stile Dispo (rigido, aggirato con annunci e abbonamenti).
 
+### F-006 — Regole dello stile "Usa e getta" + zoom ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:**
+  - **27 scatti** per rullino.
+  - **Pellicola non cambiabile** a metà rullino (nello stile "Libero" sì).
+  - **Flash automatico** di default.
+  - **Data stampata disattivata**, tranne nel preset Anni '90; attivabile su qualsiasi preset.
+  - **Notifica** a sviluppo pronto.
+  - **Scelta dello stile** ("Usa e getta" / "Libero") al primo avvio, modificabile nelle impostazioni.
+  - **Nessuna funzione social** nell'MVP; solo condivisione standard di Android.
+  - **Zoom (chiude Q-10):** obiettivi fissi; principale + grandangolo se disponibile; niente zoom digitale continuo; frontale fisso.
+- **Motivazione:** fedeltà all'esperienza usa e getta (ottica fissa ~30 mm, rullino da 27), qualità (niente zoom digitale prima dell'effetto), nessun obbligo frustrante.
+- **Alternative scartate:** 24 o 36 scatti; cambio pellicola libero; flash sempre acceso; data sempre attiva; zoom digitale libero.
+
 ## In discussione
 
-Nessuna. Prossima questione: F-006 (regole di dettaglio dello stile "Usa e getta" + zoom, Q-10).
+Nessuna. Prossima questione: F-007 (rullino: salvataggio delle foto e degli originali).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -145,10 +159,11 @@ Nessuna. Prossima questione: F-006 (regole di dettaglio dello stile "Usa e getta
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
-| Q-10 | Zoom: obiettivo fisso come una vera usa e getta (proposta: principale + eventuale grandangolo, niente zoom digitale continuo) oppure zoom libero | Fase 3 |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-006 approvata** (regole dello stile "Usa e getta"; obiettivi fissi). Q-10 risolta.
 
 - 2026-12-18: **F-005 approvata** (sviluppo a fine rullino, "Sviluppa ora", laboratorio 1 h regolabile).
 
