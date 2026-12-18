@@ -83,9 +83,26 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Motivazione:** una sola scelta per l'utente; nessun doppione nel catalogo; credibilità fisica (separazione delle cause da `research_film_aesthetics.md`); evoluzione verso la combinazione libera senza riscritture.
 - **Alternative scartate:** preset monolitici (duplicazioni, nessuna evoluzione); pellicola × fotocamera già nell'MVP (due scelte per l'utente, 15+ combinazioni da tarare).
 
+### F-003 — Set di preset dell'MVP ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **sei preset**, con nomi descrittivi provvisori (nomi commerciali da decidere in Q-05).
+
+| # | Preset | Pellicola (ispirazione) | Ottica / corpo | Laboratorio |
+|---|---|---|---|---|
+| 1 | Usa e getta | consumer ISO 800 (calda, grana grossa) | plastica: vignettatura forte, angoli morbidi, CA, barilotto | Frontier-like |
+| 2 | Dorato | famiglia Gold 200 | compatta leggera | Noritsu-like |
+| 3 | Ritratto | famiglia Portra 400 | ottica pulita | Noritsu-like |
+| 4 | Vivido | famiglia Ultramax 400 | compatta | Frontier-like |
+| 5 | Verde | famiglia Superia 400 | compatta | Frontier-like |
+| 6 | Anni '90 | consumer leggermente invecchiata | compatta point-and-shoot | Frontier-like + data stampata attiva |
+
+- **Motivazione:** copre tutti i look dell'elenco iniziale senza doppioni ("Flash Party" = Usa e getta + flash; "Warm Summer" = Dorato). È coerente con le immagini richieste nella Fase 5. Taratura stimata in 2–4 settimane, già inclusa nell'MVP.
+- **Rimandati:** bianco e nero; slider "età / pellicola scaduta" valido per tutti i preset.
+- **Alternativa scartata:** quattro preset (avrebbe lasciato fuori Ultramax e Anni '90).
+
 ## In discussione
 
-Nessuna. Prossima questione: F-003 (set di preset dell'MVP).
+Nessuna. Prossima questione: F-004 (controlli della fotocamera).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -112,6 +129,8 @@ Nessuna. Prossima questione: F-003 (set di preset dell'MVP).
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-003 approvata** (sei preset).
 
 - 2026-12-18: **F-002 approvata** (preset curati a strati, flash come controllo separato).
 
