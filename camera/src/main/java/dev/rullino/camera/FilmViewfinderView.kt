@@ -1,0 +1,129 @@
+package dev.rullino.camera
+
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.opengl.GLES30
+import android.opengl.GLSurfaceView
+import android.os.Handler
+import android.os.Looper
+import android.util.Size
+import android.view.Surface
+import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceRequest
+import androidx.core.content.ContextCompat
+import dev.rullino.filmengine.FilmLook
+import dev.rullino.filmengine.FilmRenderer
+import dev.rullino.filmengine.FrameGeometry
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+/**
+ * Viewfinder that renders the CameraX preview stream through the film pipeline (OpenGL ES 3).
+ *
+ * Path: CameraX Preview → SurfaceTexture (OES texture) → [FilmRenderer] → screen.
+ * The host must forward lifecycle calls to [onResume] / [onPause].
+ */
+class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
+
+    /** Set by the host; read on the GL thread every frame. */
+    @Volatile var look: FilmLook = FilmLook.DisposableV0
+    @Volatile var effectEnabled: Boolean = true
+
+    private val main = Handler(Looper.getMainLooper())
+    private val mainExecutor = ContextCompat.getMainExecutor(context)
+
+    // Camera stream state (written on the main thread, read on the GL thread).
+    @Volatile private var bufferSize: Size? = null
+    @Volatile private var rotationDegrees: Int = 0
+
+    // Main-thread state.
+    private var surfaceTexture: SurfaceTexture? = null
+    private var pendingRequest: SurfaceRequest? = null
+    private var preview: Preview? = null
+
+    /** Pass this to [Preview.setSurfaceProvider]. */
+    val surfaceProvider = Preview.SurfaceProvider { request ->
+        pendingRequest?.willNotProvideSurface()
+        pendingRequest = request
+        request.addRequestCancellationListener(mainExecutor) {
+            if (pendingRequest === request) pendingRequest = null
+        }
+        provideIfReady()
+    }
+
+    fun attach(preview: Preview) {
+        this.preview = preview
+        preview.setSurfaceProvider(mainExecutor, surfaceProvider)
+    }
+
+    init {
+        setEGLContextClientVersion(3)
+        preserveEGLContextOnPause = true
+        setRenderer(GlRenderer())
+        renderMode = RENDERMODE_WHEN_DIRTY
+    }
+
+    private fun provideIfReady() {
+        val st = surfaceTexture ?: return
+        val request = pendingRequest ?: return
+        pendingRequest = null
+        val res = request.resolution
+        st.setDefaultBufferSize(res.width, res.height)
+        bufferSize = res
+        request.setTransformationInfoListener(mainExecutor) { info ->
+            rotationDegrees = info.rotationDegrees
+            requestRender()
+        }
+        val surface = Surface(st)
+        request.provideSurface(surface, mainExecutor) { surface.release() }
+    }
+
+    /** Called on the main thread when the GL thread has (re)created the camera texture. */
+    private fun onSurfaceTextureReady(st: SurfaceTexture) {
+        val replaced = surfaceTexture != null
+        surfaceTexture = st
+        if (replaced) {
+            // GL context was recreated: ask CameraX for a new stream into the new texture.
+            preview?.setSurfaceProvider(mainExecutor, surfaceProvider)
+        } else {
+            provideIfReady()
+        }
+    }
+
+    private inner class GlRenderer : Renderer {
+        private var renderer: FilmRenderer? = null
+        private var oesTex = 0
+        private var st: SurfaceTexture? = null
+        private val stMatrix = FloatArray(16)
+        private var viewW = 1
+        private var viewH = 1
+        private var frame = 0
+
+        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            renderer = FilmRenderer()
+            oesTex = FilmRenderer.createOesTexture()
+            val texture = SurfaceTexture(oesTex)
+            texture.setOnFrameAvailableListener { requestRender() }
+            st?.release()
+            st = texture
+            main.post { onSurfaceTextureReady(texture) }
+        }
+
+        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            viewW = width
+            viewH = height
+            GLES30.glViewport(0, 0, width, height)
+        }
+
+        override fun onDrawFrame(gl: GL10?) {
+            GLES30.glClearColor(0f, 0f, 0f, 1f)
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            val texture = st ?: return
+            val size = bufferSize ?: return
+            texture.updateTexImage()
+            texture.getTransformMatrix(stMatrix)
+            val geometry = FrameGeometry(size.width, size.height, rotationDegrees, viewW, viewH)
+            renderer?.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame++)
+        }
+    }
+}

@@ -173,10 +173,11 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - Nota tecnica: l'identificativo del pacchetto Android (`applicationId`) non si può cambiare dopo la prima pubblicazione su Play Store, quindi va fissato insieme al nome definitivo.
 - **Motivo:** "Flashback" coincide con un prodotto commerciale dello stesso settore (Flashback One35 e la sua app). Il nome compare in pochi punti del codice, quindi cambiarlo dopo costa poco.
 
-## In discussione
+### M-P4 — Piano del prototipo (Fase 4) — ✅ APPROVATA (2026-12-18)
+- **Decisione:** il prototipo segue `docs/PROTOTYPE_PLAN.md`: quattro milestone (P4.1 → P4.4), ciascuna verificata e mostrata prima di passare alla successiva.
 
-### M-P4 — Piano del prototipo (Fase 4)
-- **Stato:** IN ATTESA DI APPROVAZIONE. Proposta in `docs/PROTOTYPE_PLAN.md`.
+## In discussione
+- (nessuna decisione in discussione)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -204,6 +205,8 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 - 2026-12-18: **P-001 approvata** (nome provvisorio). Q-02 e Q-05 confluite in Q-11. Fine della Fase 3 per le decisioni necessarie al prototipo; restano aperti impostazioni di dettaglio e monetizzazione (non bloccanti). Proposto il piano della Fase 4 (`docs/PROTOTYPE_PLAN.md`).
 - 2026-12-18: verificato che l'ambiente cloud blocca `dl.google.com` (Android SDK); da risolvere prima della Fase 4.
+- 2026-12-18: **M-P4 approvata.** `dl.google.com` aggiunto all'ambiente cloud (approvato dal PO). Inizio milestone P4.1.
+- 2026-12-18: **P4.1 completata** (vedi `docs/PROTOTYPE_PLAN.md`, "Stato delle milestone"). Primo APK di debug consegnato. In attesa della verifica sul telefono prima di P4.2.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 

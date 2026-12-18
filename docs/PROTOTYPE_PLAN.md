@@ -1,4 +1,4 @@
-# Fase 4 — Piano del prototipo Android (proposta, NON approvata)
+# Fase 4 — Piano del prototipo Android (approvato il 2026-12-18)
 
 > Stato: **in attesa di approvazione** del product owner. Nessun codice è stato scritto.
 > Base: decisioni D-001…D-005, F-001…F-009, P-001 in `DECISIONS.md`.
@@ -53,3 +53,54 @@ Nell'app ogni funzione simulata o incompleta sarà **segnalata esplicitamente**,
 | P4.2 | Pipeline film v0 con sei preset, grana e vignettatura in unità relative, test di parità |
 | P4.3 | Scatto ad alta risoluzione con lo stesso shader, ancoraggio base, salvataggio + EXIF |
 | P4.4 | Rullino, sviluppo, laboratorio, impostazioni, UI "analogico tattile" |
+
+## Stato delle milestone
+
+### P4.1 — Scheletro + mirino con effetto: ✅ completata, in attesa di verifica su telefono
+
+**Toolchain:**
+- AGP 8.13.2, Gradle 8.14.3 (wrapper), Kotlin 2.3.21
+- compileSdk/targetSdk 36, minSdk 26
+- CameraX 1.7.0, Compose BOM 2026.06.00
+
+Sono versioni volutamente stabili. AGP 9 e Compose 1.13 richiedono compileSdk 37: aggiornamento da valutare a parte.
+
+**Moduli**
+
+| Modulo | Contenuto | Stato |
+|---|---|---|
+| `:filmengine` | `FilmLook` (parametri, unità relative all'altezza immagine), `FilmShaders` (GLSL ES 3.00), `FilmRenderer` (GLES 3), `FrameGeometry` (mirino ↔ immagine ↔ buffer), `ToneCurve` (riferimento CPU della curva) | ✅ funziona |
+| `:camera` | `FilmViewfinderView` (GLSurfaceView: CameraX Preview → SurfaceTexture OES → shader → schermo), `ViewfinderCamera` (fotocamera posteriore, 4:3) | ✅ compila; ⚠️ non provato su telefono |
+| `:roll` | `RollState` (27 pose, contatore) | ✅ solo modello |
+| `:app` | Compose: permesso fotocamera, mirino 3:4 con tacche, contatore, interruttore PELLICOLA/ORIGINALE, banner "PROTOTIPO" | ✅ compila |
+
+**Effetto v0 "Usa e getta" (non calibrato), passaggi della pipeline:**
+1. linearizzazione sRGB;
+2. vignettatura;
+3. esposizione;
+4. dominante calda;
+5. saturazione;
+6. curva caratteristica per canale (neri sollevati, alte luci morbide);
+7. grana animata, con dimensione relativa all'altezza dell'immagine e più forte nei mezzitoni;
+8. dithering.
+
+**Verifiche fatte:**
+- `./gradlew test assembleDebug`: build riuscita, 11 test unitari superati (curva, geometria/rotazioni, rullino).
+- Lint: nessun errore. Ci sono 9 avvisi: versioni più recenti disponibili, orientamento bloccato in verticale, icona mancante.
+- Shader validato con `glslangValidator`.
+- Lo **stesso shader** è stato eseguito fuori schermo con Mesa (`tools/shader_preview/render_look.py`) su una carta di prova sintetica. Differenza GPU/CPU della curva ≤ 1,3 LSB (il dithering vale ±1 LSB).
+
+**Non verificato (serve un telefono):**
+- orientamento dell'immagine nel mirino (dipende dalla convenzione `rotationDegrees` + matrice della SurfaceTexture);
+- fluidità (fps);
+- comportamento dopo pausa/ripresa dell'app.
+
+**Simulato o assente in P4.1:**
+- nessuno scatto;
+- un solo look;
+- niente flash né obiettivi;
+- l'icona è quella predefinita di Android.
+
+**Nota:** dagli schermi grandi con Android 16 l'orientamento verticale fisso può essere ignorato (su telefono resta valido).
+
+Anteprima su carta di prova sintetica (sinistra originale, destra effetto v0): `docs/prototype/p4.1_look_v0_chart.png`.
