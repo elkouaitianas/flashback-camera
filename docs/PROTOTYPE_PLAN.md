@@ -226,3 +226,45 @@ Orientamento confermato dal PO sul Galaxy S25 con la 0.2.1. Preset giudicati bel
 - Su Android 8–9 la foto resta nella cartella dell'app invece che in galleria (servirebbe il permesso di archiviazione).
 - NR, nitidezza e tonemap non sono ancora allineati via Camera2Interop.
 - Nessun alone (halation) e nessun flash.
+
+## Milestone P4.F — Preset "Compatta" ispirato alle foto della fotocamera commerciale Flashback (F-010) — PROPOSTA
+
+Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle verificabili:
+- **P4.F1:** alone e preset;
+- **P4.F2:** flash.
+
+### P4.F1 — Alone attorno alle luci + preset "Compatta" (PROPOSTA, in attesa di approvazione)
+
+1. **Nuovo stadio "alone" (halation + bloom), uguale nel mirino e nella foto**
+   - Le alte luci (in luce lineare, con soglia morbida) vengono estratte da una **copia di lavoro a dimensione relativa fissa**: lato corto di 360 px sia nel mirino sia nella foto. Così raggio e forma dell'alone sono identici nei due percorsi.
+   - Sfocatura a piramide (4 livelli, filtro "dual Kawase": pochi passaggi su immagini piccole) e somma pesata dei livelli.
+   - **Halation:** alone stretto e rosso-arancio, come la luce che rimbalza nello strato rosso della pellicola.
+   - **Bloom:** alone ampio e neutro.
+   - Si aggiunge in luce lineare prima della curva della pellicola. Parametri in `FilmLook` (intensità, soglia, raggio, tinta); 0 per i preset che non lo usano.
+   - Costo nel mirino: qualche passaggio su immagini da circa 360×480 per fotogramma. Va misurato sull'S25.
+2. **Ottica da compatta economica**
+   - Vignettatura forte e angoli "spalmati" (sfocatura che cresce verso i bordi, più marcata in direzione radiale).
+   - Frange di colore.
+   - Nuovo: leggera **distorsione a barilotto**, in unità relative.
+3. **Colore**
+   - Curva con contrasto deciso nei mezzitoni, bianchi cremosi con alte luci morbide, ombre leggermente fredde/violacee, pelle calda.
+   - **Verdi spenti:** è una correzione selettiva per tinta, che la pipeline parametrica non sa fare. La si ottiene attivando lo **slot LUT** già pronto (D-003) con una **LUT 17³ generata dal nostro codice** (procedurale, niente file di terzi).
+4. **Grana** fine e visibile, con un po' di grana di colore.
+5. **Preset:** **settimo preset** "Compatta" (nome provvisorio, nessun riferimento al marchio), affiancato ai sei di F-003.
+6. **Taratura:** a occhio, confrontando con le foto di riferimento del PO.
+   - Le foto restano fuori dal repository e servono solo come riferimento visivo.
+   - Si confronta su carta sintetica, su foto di prova con licenza libera e sui tuoi scatti di prova dall'S25.
+7. **Verifiche**
+   - Test unitari: parametri, LUT procedurale (identità quando neutra, continuità), conservazione dell'energia dell'alone.
+   - Parità GPU/CPU dove possibile.
+   - Fogli di confronto fuori schermo.
+   - Metriche mirino/foto sul telefono con il nuovo preset.
+
+**Fuori da P4.F1:** infiltrazioni di luce (casuali per natura: nel mirino non si vedrebbero, quindi vanno discusse a parte) e flash.
+
+### P4.F2 — Flash (F-008) — da dettagliare dopo P4.F1
+- LED reale con controllo auto/acceso/spento.
+- Strato "flash da usa e getta" sulla foto: primo piano più duro e neutro, sfondo che cade nel buio.
+- Anteprima approssimata nel mirino.
+- Ancoraggio disattivato col flash.
+- Da decidere prima di iniziare: la segmentazione persona/sfondo (ML Kit, termini d'uso da verificare) o alternative.
