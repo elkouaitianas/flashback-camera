@@ -4,25 +4,23 @@
 
 ## Approvate
 
-Nessuna decisione approvata.
+### D-001 — Architettura per mirino in tempo reale + foto finale di alta qualità ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **Architettura B — "doppio percorso, stesso shader"**, progettata per poter evolvere nella variante RAW (D), **con ancoraggio cromatico** della foto al frame del mirino.
+  - **Mirino:** CameraX `Preview` → `SurfaceTexture` → renderer **OpenGL ES 3** proprio → pipeline film → schermo.
+  - **Foto:** CameraX `ImageCapture` senza effetto, a piena qualità → la stessa pipeline GLES offscreen → file.
+  - **Ancoraggio:** all'istante dello scatto si conserva un frame del mirino ridotto (prima dell'effetto). Si stima una trasformazione globale dei colori che porta la foto a somigliargli e la si applica alla foto a piena risoluzione prima dell'effetto. Si disattiva quando scatta il flash.
+  - **Coerenza garantita da:** `ViewPort`/`UseCaseGroup` (stessa inquadratura), blocco AE/AWB allo scatto, parametri degli effetti in unità relative all'immagine, uscita sRGB esplicita, modalità NR/EDGE/tonemap allineate via `Camera2Interop` dove il dispositivo lo consente.
+  - **Stack implicato:** Kotlin, CameraX 1.7 (+ Camera2Interop), OpenGL ES 3.
+- **Motivazione:** è l'unica opzione che rispetta sia la qualità della foto (P2) sia la coerenza preview/foto (P1) con una complessità sostenibile. Dettagli: `TECHNICAL_RESEARCH.md` §4 e `docs/research/consistency_deep_dive.md`.
+- **Da verificare nello spike sul dispositivo:** soglie di coerenza **proposte** (ΔE2000 medio ≤ 2, luminanza ≤ 1/6 stop, inquadratura ≥ 98%). Verranno confermate o riviste con i dati misurati.
+- **Non incluso in questa decisione:** UI in Jetpack Compose (raccomandata, da confermare), rappresentazione del look (Q-03), percorso RAW nell'MVP (Q-04).
 
 ## In discussione
 
-### D-001 — Architettura per mirino in tempo reale + foto finale di alta qualità
-- **Stato:** IN ATTESA DI DECISIONE (presentata il 2026-12-18).
-- **Alternative:** vedi `TECHNICAL_RESEARCH.md` §4.
-  - A: effetto CameraX unico (la foto è uno snapshot del flusso di preview);
-  - **B: doppio percorso, stesso shader (CameraX + renderer OpenGL ES proprio)** ← raccomandata;
-  - C: Camera2 completo + GLES;
-  - D: B con estensione futura al RAW.
-- **Raccomandazione:** B, progettata per evolvere in D, con **ancoraggio cromatico** della foto al frame del mirino e criterio di coerenza misurabile (ΔE2000 medio ≤ 2).
-- **Approfondimento (2026-12-18, richiesto dal PO):** `docs/research/consistency_deep_dive.md`.
-  - Otto fonti di differenza tra mirino e foto. Cinque sono eliminabili. Tre (rumore e nitidezza, tone mapping, multi-frame del produttore) dipendono dal telefono e vanno misurate.
-  - Il flash resta incoerente per natura in tutte le architetture.
-  - Camera2 (C) non risolve le differenze dell'ISP.
-- **Motivazione:** è l'unica opzione che rispetta sia il requisito "foto di qualità" (P2) sia la coerenza preview/foto (P1) con una complessità sostenibile. A è stata verificata come inadatta: lo snapshot ha la risoluzione del flusso preview e non è supportato con un processore personalizzato (sorgente androidx). C ha costi di complessità e frammentazione sproporzionati per un MVP.
+Nessuna. Prossima questione da discutere: Q-01.
 
-## Alternative scartate (proposte, da confermare insieme a D-001)
+## Alternative scartate (con D-001, 2026-12-18)
 
 | Alternativa | Motivo |
 |-------------|--------|
@@ -32,6 +30,8 @@ Nessuna decisione approvata.
 | Filament | Renderer di scene 3D, non adatto a una pipeline di immagini 2D |
 | RenderScript | Deprecato da Android 12 |
 | Media3Effect per la camera | Ancora in alpha (1.0.0-alpha04, 2025) |
+| Architettura A (foto = snapshot del mirino) | Foto a risoluzione e qualità video; snapshot non supportato con un processore personalizzato |
+| Architettura C (Camera2 completo) per l'MVP | Complessità 3–5× superiore senza risolvere le differenze dell'ISP; resta un'opzione se B mostra limiti |
 | Riuso diretto del codice di flashback-raw-editor | Python/WGSL desktop, licenza GPL-3.0 (vedi Q-01) |
 
 ## Questioni aperte
@@ -45,10 +45,11 @@ Nessuna decisione approvata.
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
-| Q-09 | Ancoraggio cromatico della foto al mirino: sì o no? Soglie di accettazione (ΔE2000 ≤ 2, luminanza ≤ 1/6 stop, inquadratura ≥ 98%) | Con D-001 |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **D-001 approvata** (B + ancoraggio cromatico). Q-09 risolta e incorporata in D-001.
 
 - 2026-12-18: il PO ha chiesto di approfondire la **coerenza mirino/foto** prima di decidere D-001. Aggiunto `docs/research/consistency_deep_dive.md`.
 
