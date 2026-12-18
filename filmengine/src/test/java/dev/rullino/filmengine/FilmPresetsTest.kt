@@ -7,9 +7,10 @@ import org.junit.Test
 class FilmPresetsTest {
     private fun grey(v: Float) = floatArrayOf(v, v, v)
 
-    @Test fun sixPresetsWithUniqueIds() {
-        assertEquals(6, FilmPresets.all.size)
-        assertEquals(6, FilmPresets.all.map { it.id }.toSet().size)
+    @Test fun sevenPresetsWithUniqueIds() {
+        // The six of F-003 plus "Compatta" (F-010).
+        assertEquals(7, FilmPresets.all.size)
+        assertEquals(7, FilmPresets.all.map { it.id }.toSet().size)
         assertEquals(FilmPresets.UsaEGetta, FilmPresets.byId("unknown"))
     }
 
@@ -60,5 +61,22 @@ class FilmPresetsTest {
         val slow = FilmPresets.Dorato.look      // ISO 200
         assertTrue(fast.grainCellsPerHeight < slow.grainCellsPerHeight)
         assertTrue(fast.grainAmount > slow.grainAmount)
+    }
+
+    @Test fun onlyCompattaUsesGlowDistortionAndLut() {
+        val special = FilmPresets.all.filter { it.look.hasGlow || it.look.distortion != 0f || it.look.lut != null }
+        assertEquals(listOf("compatta"), special.map { it.id })
+    }
+
+    @Test fun compattaMutesGreensButKeepsSkin() {
+        val look = FilmPresets.Compatta.look
+        val noLut = look.copy(lut = null)
+        fun chroma(c: FloatArray) = c.max() - c.min()
+        val foliage = floatArrayOf(0.30f, 0.50f, 0.20f)
+        assertTrue(chroma(FilmColorReference.apply(foliage, 0f, look)) < chroma(FilmColorReference.apply(foliage, 0f, noLut)) - 0.03f)
+        val skin = floatArrayOf(0.78f, 0.58f, 0.48f)
+        val a = FilmColorReference.apply(skin, 0f, look)
+        val b = FilmColorReference.apply(skin, 0f, noLut)
+        for (c in 0..2) assertEquals(b[c], a[c], 1.5f / 255f)
     }
 }

@@ -6,6 +6,11 @@ package dev.rullino.filmengine
  * One body ([FRAGMENT_BODY]) serves both paths, so viewfinder and photo run the same code:
  * - viewfinder: camera OES texture ([FRAGMENT_OES]);
  * - photo (P4.3): ordinary 2D texture ([FRAGMENT_2D]).
+ *
+ * Glow (P4.F1) is multi-pass, always at the same size relative to the image ([FilmGlow]):
+ * 1. the body with `uEffect = 2` extracts the highlights;
+ * 2. [KAWASE_DOWN] / [KAWASE_UP] blur them (dual-filter pyramid);
+ * 3. the film pass (`uEffect = 1`) adds them back.
  */
 object FilmShaders {
 
@@ -38,9 +43,10 @@ uniform mat3 uImageToBuffer;   // upright image -> buffer, before the texture ma
 uniform mat4 uStMatrix;        // SurfaceTexture.getTransformMatrix (identity for 2D input)
 uniform float uImageAspect;    // upright width / height
 
-uniform int uEffect;           // 0 = bypass (original), 1 = film
+uniform int uEffect;           // 0 = bypass (original), 1 = film, 2 = glow highlight extraction
 uniform mat3 uAnchor;          // chromatic anchoring, linear light (identity in the viewfinder)
 // Optics
+uniform float uDistortion;
 uniform float uCa;
 uniform float uSoftness;
 uniform float uVignetteK;
@@ -52,6 +58,13 @@ uniform float uContrast;
 uniform vec3 uPivot;
 uniform vec3 uLift;
 uniform float uWhite;
+// Glow (halation + bloom), blurred highlights in linear light, sampled in image coordinates.
+uniform int uGlow;
+uniform float uGlowThreshold;
+uniform sampler2D uHalation;
+uniform sampler2D uBloom;
+uniform vec3 uHalationTint;    // tint * amount
+uniform float uBloomAmount;
 // LUT slot (D-003): identity texture and amount 0 until calibrated LUTs exist.
 uniform mediump sampler3D uLut;
 uniform float uLutSize;
@@ -114,6 +127,26 @@ vec3 fetch(vec2 img) {
     return texture(uTex, (uStMatrix * vec4(buf, 0.0, 1.0)).xy).rgb;
 }
 
+// Barrel distortion, normalized so the frame corners stay in place.
+vec2 distort(vec2 img) {
+    if (uDistortion == 0.0) return img;
+    vec2 q = (img - 0.5) * vec2(uImageAspect, 1.0) * 2.0;
+    float corner2 = uImageAspect * uImageAspect + 1.0;
+    return 0.5 + (img - 0.5) * (1.0 + uDistortion * dot(q, q)) / (1.0 + uDistortion * corner2);
+}
+
+// Light on the film plane: linear, anchored, exposed, vignetted, with the film cast.
+vec3 filmPlane(vec3 srgb, float r2) {
+    vec3 lin = max(uAnchor * srgbToLinear(srgb), 0.0);
+    return lin * (uExposure / pow(1.0 + uVignetteK * r2, 2.0)) * uWbGain;
+}
+
+// Highlights that glow: soft threshold on the brightest channel.
+vec3 highlights(vec3 lin) {
+    float m = max(lin.r, max(lin.g, lin.b));
+    return lin * smoothstep(uGlowThreshold, 1.0, m);
+}
+
 // Lateral chromatic aberration: red and blue magnified differently, growing with r².
 vec3 fetchCa(vec2 img, float r2) {
     if (uCa == 0.0) return fetch(img);
@@ -133,42 +166,59 @@ void main() {
         return;
     }
 
-    // 1. Optics: CA and edge softness (hexagonal blur, radius in image-height units).
-    vec3 src = fetchCa(vImage, r2);
+    vec2 p = distort(vImage);
+
+    if (uEffect == 2) {
+        // Glow source at working size: 2×2 supersampled so small lights are not missed.
+        vec2 t = vec2(dFdx(vImage.x), dFdy(vImage.y)) * 0.25;
+        vec3 src = 0.25 * (fetch(p + vec2(-t.x, -t.y)) + fetch(p + vec2(t.x, -t.y))
+                         + fetch(p + vec2(-t.x, t.y)) + fetch(p + vec2(t.x, t.y)));
+        fragColor = vec4(highlights(filmPlane(src, r2)), 1.0);
+        return;
+    }
+
+    // 1. Optics: distortion, CA and edge softness (hexagonal blur, radius in image-height units).
+    vec3 src = fetchCa(p, r2);
     float radius = uSoftness * r2;
     if (radius > 0.0) {
         vec3 acc = src * 0.4;
         for (int k = 0; k < 6; k++) {
             float a = float(k) * 1.0471976;
             vec2 o = vec2(cos(a) / uImageAspect, sin(a)) * radius;
-            acc += fetchCa(vImage + o, r2) * 0.1;
+            acc += fetchCa(p + o, r2) * 0.1;
         }
         src = acc;
     }
 
-    // 2. Linearize (camera output is sRGB-encoded), anchor to the viewfinder, vignette, exposure.
-    vec3 lin = max(uAnchor * srgbToLinear(src), 0.0);
-    lin *= uExposure / pow(1.0 + uVignetteK * r2, 2.0);
+    // 2. Film plane: linearize (camera output is sRGB-encoded), anchor, exposure, vignette, cast.
+    vec3 lin = filmPlane(src, r2);
 
-    // 3. Emulsion: film cast, saturation, characteristic curve per channel.
-    lin *= uWbGain;
+    // 3. Glow: halation only around lights (never a uniform cast); bloom moves highlight energy.
+    if (uGlow == 1) {
+        vec3 h = highlights(lin);
+        vec3 bloom = texture(uBloom, vImage).rgb;
+        float halo = max(dot(texture(uHalation, vImage).rgb - h, LUMA), 0.0);
+        lin = max(lin + uHalationTint * halo + uBloomAmount * (bloom - h), 0.0);
+    }
+
+    // 4. Emulsion: saturation, characteristic curve per channel.
     lin = max(mix(vec3(dot(lin, LUMA)), lin, uSaturation), 0.0);
     vec3 disp = vec3(
         filmCurve(lin.r, uPivot.r, uLift.r),
         filmCurve(lin.g, uPivot.g, uLift.g),
         filmCurve(lin.b, uPivot.b, uLift.b));
 
-    // 4. LUT slot (colour character, D-003).
+    // 5. LUT slot (colour character, D-003).
     if (uLutAmount > 0.0) {
         vec3 coord = clamp(disp, 0.0, 1.0) * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize;
         disp = mix(disp, texture(uLut, coord).rgb, uLutAmount);
     }
 
-    // 5. Lab / scan: split-tone.
+    // 6. Lab / scan: split-tone.
     float y = clamp(dot(disp, LUMA), 0.0, 1.0);
     disp += uShadowTint * (1.0 - y) * (1.0 - y) + uHighlightTint * y * y;
 
-    // 6. Grain: size relative to image height, strongest in mid tones.
+    // 7. Grain: size relative to image height, strongest in mid tones.
     if (uGrainAmount > 0.0) {
         vec2 gp = vImage * vec2(uImageAspect, 1.0) * uGrainCells;
         vec3 g = vec3(grainNoise(gp, uSeed));
@@ -179,10 +229,46 @@ void main() {
         disp += g * uGrainAmount * 4.0 * y * (1.0 - y);
     }
 
-    // 7. Output dither (±1 LSB triangular) against banding.
+    // 8. Output dither (±1 LSB triangular) against banding.
     uvec2 pix = uvec2(gl_FragCoord.xy);
     float d = rnd(uvec3(pix, uSeed + 7u)) - rnd(uvec3(pix, uSeed + 13u));
     fragColor = vec4(clamp(disp + d / 255.0, 0.0, 1.0), 1.0);
+}
+"""
+
+    /** Dual-filter blur, downsampling step (half resolution). Input/output: linear light. */
+    const val KAWASE_DOWN = """#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform vec2 uTexel;     // source texel size
+uniform float uOffset;
+in vec2 vImage;
+out vec4 fragColor;
+void main() {
+    vec2 o = uTexel * uOffset;
+    vec3 c = texture(uSrc, vImage).rgb * 4.0
+        + texture(uSrc, vImage + vec2(-o.x, -o.y)).rgb + texture(uSrc, vImage + vec2(o.x, -o.y)).rgb
+        + texture(uSrc, vImage + vec2(-o.x, o.y)).rgb + texture(uSrc, vImage + vec2(o.x, o.y)).rgb;
+    fragColor = vec4(c / 8.0, 1.0);
+}
+"""
+
+    /** Dual-filter blur, upsampling step (double resolution). */
+    const val KAWASE_UP = """#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform vec2 uTexel;     // source texel size
+uniform float uOffset;
+in vec2 vImage;
+out vec4 fragColor;
+void main() {
+    vec2 o = uTexel * uOffset;
+    vec2 h = o * 0.5;
+    vec3 c = texture(uSrc, vImage + vec2(-o.x, 0.0)).rgb + texture(uSrc, vImage + vec2(o.x, 0.0)).rgb
+        + texture(uSrc, vImage + vec2(0.0, -o.y)).rgb + texture(uSrc, vImage + vec2(0.0, o.y)).rgb
+        + 2.0 * (texture(uSrc, vImage + vec2(-h.x, -h.y)).rgb + texture(uSrc, vImage + vec2(h.x, -h.y)).rgb
+               + texture(uSrc, vImage + vec2(-h.x, h.y)).rgb + texture(uSrc, vImage + vec2(h.x, h.y)).rgb);
+    fragColor = vec4(c / 12.0, 1.0);
 }
 """
 

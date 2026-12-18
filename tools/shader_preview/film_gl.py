@@ -23,7 +23,12 @@ REFERENCE = ROOT / "filmengine/build/parity/reference.json"
 def load_shaders():
     src = SHADERS.read_text()
     part = lambda name: re.search(name + r' = """(.*?)"""', src, re.S).group(1)
-    return part("VERTEX"), part("HEADER_2D") + part("FRAGMENT_BODY")
+    return {
+        "vert": part("VERTEX"),
+        "film": part("HEADER_2D") + part("FRAGMENT_BODY"),
+        "down": part("KAWASE_DOWN"),
+        "up": part("KAWASE_UP"),
+    }
 
 
 def load_reference():
@@ -32,40 +37,110 @@ def load_reference():
     return json.loads(REFERENCE.read_text())
 
 
-def render(img, look, effect=True, seed=1, grain=True, anchor=None):
-    """Renders a PIL image (the upright photo) through the shader; returns a PIL image."""
-    vert, frag = load_shaders()
+IDENT3 = (1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+
+def _set(prog, values):
+    for k, v in values.items():
+        if k in prog:
+            prog[k].value = v
+
+
+def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, mipmaps=False, out_size=None):
+    """Renders a PIL image (the upright photo) through the shader; returns a PIL image.
+
+    Mirrors FilmRenderer: optional glow pyramid (FilmGlow) before the film pass.
+    mipmaps=True samples the source like the photo path (mipmapped bitmap texture);
+    False like the viewfinder (camera texture, no mipmaps). out_size defaults to the input size.
+    """
+    sh = load_shaders()
+    ref_glow = load_reference()["glow"]
     ctx = moderngl.create_standalone_context(backend="egl")
     w, h = img.size
-    prog = ctx.program(vertex_shader=vert, fragment_shader=frag)
+    ow, oh = out_size or (w, h)
+    film = ctx.program(vertex_shader=sh["vert"], fragment_shader=sh["film"])
     tex = ctx.texture((w, h), 3, np.asarray(img.convert("RGB"))[::-1].tobytes())
-    tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+    if mipmaps:
+        tex.build_mipmaps()
+        tex.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
+    else:
+        tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
     tex.repeat_x = tex.repeat_y = False
     tex.use(0)
-    lut = ctx.texture3d((2, 2, 2), 3, bytes(
-        [v for b in (0, 255) for g in (0, 255) for r in (0, 255) for v in (r, g, b)]))
+    if look.get("lut"):
+        n = look["lutSize"]
+        lut = ctx.texture3d((n, n, n), 3, bytes(look["lut"]))
+    else:
+        n = 2
+        lut = ctx.texture3d((2, 2, 2), 3, bytes(
+            [v for b in (0, 255) for g in (0, 255) for r in (0, 255) for v in (r, g, b)]))
+    lut.filter = (moderngl.LINEAR, moderngl.LINEAR)
+    lut.repeat_x = lut.repeat_y = lut.repeat_z = False
     lut.use(1)
-    ident3 = (1, 0, 0, 0, 1, 0, 0, 0, 1)
+    black = ctx.texture((1, 1), 4, bytes([0, 0, 0, 255]))
+    amount = look["halationAmount"]
     uniforms = {
-        "uTex": 0, "uViewToImage": ident3, "uImageToBuffer": ident3,
+        "uTex": 0, "uViewToImage": IDENT3, "uImageToBuffer": IDENT3,
         "uStMatrix": tuple(np.eye(4).flatten()), "uImageAspect": w / h, "uEffect": int(effect),
+        "uDistortion": look["distortion"],
         "uCa": look["chromaticAberration"], "uSoftness": look["edgeSoftness"],
         "uVignetteK": look["vignetteK"], "uExposure": 2.0 ** look["exposureEv"],
         "uWbGain": tuple(look["wbGain"]), "uSaturation": look["saturation"],
         "uContrast": look["contrast"], "uPivot": tuple(look["pivot"]), "uLift": tuple(look["blackLift"]),
-        "uWhite": look["white"], "uLut": 1, "uAnchor": tuple(anchor) if anchor else ident3, "uLutSize": 2.0, "uLutAmount": 0.0,
+        "uWhite": look["white"], "uLut": 1, "uAnchor": tuple(anchor) if anchor else IDENT3,
+        "uLutSize": float(n), "uLutAmount": 1.0 if look.get("lut") else 0.0,
+        "uGlowThreshold": look["glowThreshold"], "uHalation": 2, "uBloom": 3, "uGlow": 0,
+        "uHalationTint": tuple(c * amount for c in look["halationTint"]), "uBloomAmount": look["bloomAmount"],
         "uShadowTint": tuple(look["shadowTint"]), "uHighlightTint": tuple(look["highlightTint"]),
         "uGrainAmount": look["grainAmount"] if grain else 0.0,
         "uGrainCells": look["grainCellsPerHeight"], "uGrainChroma": look["grainChroma"], "uSeed": seed,
     }
-    for k, v in uniforms.items():
-        if k in prog:
-            prog[k].value = v
+    _set(film, uniforms)
     vbo = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], dtype="f4").tobytes())
-    vao = ctx.vertex_array(prog, [(vbo, "2f", "aPos")])
-    fbo = ctx.simple_framebuffer((w, h))
+    vao = lambda prog: ctx.vertex_array(prog, [(vbo, "2f", "aPos")])
+
+    use_glow = glow and effect and (look["halationAmount"] > 0 or look["bloomAmount"] > 0)
+    black.use(2)
+    black.use(3)
+    if use_glow:
+        down = ctx.program(vertex_shader=sh["vert"], fragment_shader=sh["down"])
+        up = ctx.program(vertex_shader=sh["vert"], fragment_shader=sh["up"])
+        wh = ref_glow["workHeight"]
+        sizes = [(max(1, round(wh * w / h)), wh)]
+        for _ in range(ref_glow["levels"]):
+            pw, ph = sizes[-1]
+            sizes.append((max(1, (pw + 1) // 2), max(1, (ph + 1) // 2)))
+
+        def target(size):
+            t = ctx.texture(size, 4, dtype="f2")
+            t.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            t.repeat_x = t.repeat_y = False
+            return t, ctx.framebuffer([t])
+
+        # Same order as FilmGlow: L0, D1..D4, U3, U2, halation (L1), bloom (L1).
+        tg = [target(sizes[i]) for i in (0, 1, 2, 3, 4, 3, 2, 1, 1)]
+        tg[0][1].use()
+        _set(film, {"uEffect": 2})
+        vao(film).render(moderngl.TRIANGLE_STRIP)
+
+        def blur(prog, s, d):
+            tg[d][1].use()
+            tg[s][0].use(0)
+            sw, shh = tg[s][0].size
+            _set(prog, {"uSrc": 0, "uTexel": (1 / sw, 1 / shh), "uOffset": look["glowRadius"], "uViewToImage": IDENT3})
+            vao(prog).render(moderngl.TRIANGLE_STRIP)
+
+        for prog, s, d in ((down, 0, 1), (down, 1, 2), (up, 2, 7), (down, 2, 3), (down, 3, 4),
+                           (up, 4, 5), (up, 5, 6), (up, 6, 8)):
+            blur(prog, s, d)
+        tex.use(0)
+        tg[7][0].use(2)
+        tg[8][0].use(3)
+        _set(film, {"uEffect": int(effect), "uGlow": 1})
+
+    fbo = ctx.simple_framebuffer((ow, oh))
     fbo.use()
-    vao.render(moderngl.TRIANGLE_STRIP)
-    out = np.frombuffer(fbo.read(components=3), dtype=np.uint8).reshape(h, w, 3)[::-1]
+    vao(film).render(moderngl.TRIANGLE_STRIP)
+    out = np.frombuffer(fbo.read(components=3), dtype=np.uint8).reshape(oh, ow, 3)[::-1]
     ctx.release()
     return Image.fromarray(out.copy())

@@ -233,7 +233,7 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - **P4.F1:** alone e preset;
 - **P4.F2:** flash.
 
-### P4.F1 — Alone attorno alle luci + preset "Compatta" (PROPOSTA, in attesa di approvazione)
+### P4.F1 — Alone attorno alle luci + preset "Compatta" (✅ approvata 2026-12-18 · implementata, verifica sul telefono in corso)
 
 1. **Nuovo stadio "alone" (halation + bloom), uguale nel mirino e nella foto**
    - Le alte luci (in luce lineare, con soglia morbida) vengono estratte da una **copia di lavoro a dimensione relativa fissa**: lato corto di 360 px sia nel mirino sia nella foto. Così raggio e forma dell'alone sono identici nei due percorsi.
@@ -268,3 +268,36 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - Anteprima approssimata nel mirino.
 - Ancoraggio disattivato col flash.
 - Da decidere prima di iniziare: la segmentazione persona/sfondo (ML Kit, termini d'uso da verificare) o alternative.
+
+#### P4.F1 — Stato (0.4.0-p4.f1)
+
+**Funziona (verificato fuori dal telefono):**
+- **Alone (`FilmGlow`).** 9 passaggi su una copia alta 480 px, sia nel mirino sia nella foto:
+  - estrazione delle alte luci 2×2;
+  - piramide "dual filter" a 4 livelli;
+  - halation dal livello 2 e bloom dal livello 4.
+  - Le immagini intermedie sono in virgola mobile (RGBA16F). Se la GPU non le supporta, si passa a 8 bit.
+  - **Scelta di dettaglio presa durante l'implementazione:** l'halation compare solo dove l'alone supera la luce locale, e il bloom sposta energia invece di aggiungerla. Così un'area chiara uniforme, come un cielo, non prende una dominante rossa. Il raggio è un solo parametro (`glowRadius`) per entrambi; l'halation resta più stretta perché si ferma al livello 2.
+- **Distorsione a barilotto** normalizzata: gli angoli restano al loro posto.
+- **Slot LUT attivo.** `ProceduralLut`, 17³, generata dal nostro codice: abbassa la saturazione dei verdi e li sposta verso l'oliva. È neutra sui grigi e non tocca la pelle.
+- **Preset "Compatta"** (ISO 400), settimo nella lista.
+
+**Verifiche:**
+
+| Verifica | Risultato |
+|---|---|
+| Test unitari filmengine + roll | 34, tutti passati: LUT identità/continuità/grigi/verdi; 7 preset; pelle invariata; solo Compatta usa alone/distorsione/LUT |
+| Parità GPU/CPU con la LUT | max 0,69 LSB (tolleranza 2) |
+| Campo uniforme con e senza alone | differenza 0 LSB |
+| Mirino (1080×1440, senza mipmap) vs foto (3060×4080, con mipmap) su scena notturna sintetica | ΔE2000 medio 0,41, p99 1,57, 0,69 nelle zone d'alone |
+| Orientamento | OK sulle 4 rotazioni |
+| GLSL (glslangValidator) | OK |
+| Lint | 0 errori |
+
+- Foglio dei preset (carta sintetica): `docs/prototype/p4.f1_presets_chart.png`.
+- Taratura a occhio anche su foto di dominio pubblico/CC0 di scikit-image (astronaut, rocket, coffee, chelsea), non salvate nel repository.
+
+**Da verificare sull'S25:**
+- fluidità del mirino con l'alone;
+- metriche "MIRINO vs FOTO" con Compatta;
+- il giudizio del PO sulla resa rispetto ai riferimenti.

@@ -9,9 +9,13 @@ import android.opengl.GLUtils
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** An RGBA8 framebuffer to render into and read back as a bitmap. GL thread only. */
-class RenderTarget(val width: Int, val height: Int) {
-    private val texture: Int
+/**
+ * A framebuffer to render into: RGBA8 by default (read back as a bitmap), or a float format
+ * for intermediate linear-light passes (glow). Its [texture] is sampled with linear filtering.
+ * GL thread only.
+ */
+class RenderTarget(val width: Int, val height: Int, internalFormat: Int = GLES30.GL_RGBA8) {
+    val texture: Int
     private val fbo: Int
 
     init {
@@ -19,13 +23,26 @@ class RenderTarget(val width: Int, val height: Int) {
         GLES30.glGenTextures(1, ids, 0)
         texture = ids[0]
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
-        GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_RGBA8, width, height)
+        GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, internalFormat, width, height)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glGenFramebuffers(1, ids, 0)
         fbo = ids[0]
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, texture, 0)
         val status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
-        check(status == GLES30.GL_FRAMEBUFFER_COMPLETE) { "framebuffer incomplete: $status" }
+        if (status != GLES30.GL_FRAMEBUFFER_COMPLETE) {
+            release()
+            throw IllegalStateException("framebuffer incomplete: $status")
+        }
+    }
+
+    /** Binds the framebuffer and sets the viewport to the whole target. */
+    fun bind() {
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+        GLES30.glViewport(0, 0, width, height)
     }
 
     /**
@@ -33,8 +50,7 @@ class RenderTarget(val width: Int, val height: Int) {
      * becomes one long GPU job that the driver could abort.
      */
     fun render(stripeRows: Int = height, draw: () -> Unit) {
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
-        GLES30.glViewport(0, 0, width, height)
+        bind()
         GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
         var y = 0
         while (y < height) {

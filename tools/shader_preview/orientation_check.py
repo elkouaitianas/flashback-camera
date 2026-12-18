@@ -25,7 +25,8 @@ def main():
     d.rectangle([0, 0, 80, 60], fill=(255, 0, 0))          # marker top-left
     d.rectangle([220, 340, 299, 399], fill=(0, 0, 255))    # marker bottom-right
     upright = np.asarray(up)
-    vert, frag = load_shaders()
+    sh = load_shaders()
+    vert, frag = sh["vert"], sh["film"]
     ok = True
     for rot in (0, 90, 180, 270):
         buf = np.ascontiguousarray(np.rot90(upright, k=rot // 90))   # turning it clockwise by rot gives upright

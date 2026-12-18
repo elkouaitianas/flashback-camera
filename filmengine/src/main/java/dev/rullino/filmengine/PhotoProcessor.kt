@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  * full resolution, offscreen, on a dedicated thread with its own GL context.
  *
  * Steps: decode the sensor crop → small grain-free copy → chromatic anchoring against the
- * viewfinder frame → full-resolution film render → date stamp → consistency metrics.
+ * viewfinder frame → glow (if any) → full-resolution film render → date stamp → consistency metrics.
  */
 class PhotoProcessor {
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "photo-gl") }
@@ -109,10 +109,12 @@ class PhotoProcessor {
         }
         val matrix = anchor?.matrix ?: ColorAnchor.IDENTITY
 
-        // 4. Full-resolution film render.
+        // 4. Full-resolution film render (glow computed once, at its fixed relative size).
         val target = RenderTarget(outW, outH)
+        val fullGeometry = geometry(outW, outH)
+        if (req.filmEffect && req.look.hasGlow) film.prepareGlow(stillTex, stMatrix, fullGeometry, req.look, matrix)
         target.render(stripeRows = STRIPE_ROWS) {
-            film.draw(stillTex, stMatrix, geometry(outW, outH), req.look, req.filmEffect, req.seed, matrix)
+            film.draw(stillTex, stMatrix, fullGeometry, req.look, req.filmEffect, req.seed, matrix, prepareGlow = false)
         }
         val photo = target.readBitmap()
         target.release()

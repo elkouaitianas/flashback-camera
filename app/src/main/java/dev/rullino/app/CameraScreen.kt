@@ -132,7 +132,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.3 · foto subito in galleria (sviluppo in P4.4)",
+            "PROTOTIPO P4.F1 · foto subito in galleria (sviluppo in P4.4)",
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),

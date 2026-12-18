@@ -192,15 +192,22 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - schermata di confronto mirino/foto con le metriche.
 - **Provvisorio approvato:** in P4.3 le foto vanno subito in galleria; l'attesa dello sviluppo (F-005) arriva in P4.4.
 
+### F-010 / M-P4.F1 — Preset "Compatta" (alone, ottica economica, LUT procedurale) — ✅ APPROVATA (2026-12-18)
+- **Richiesta del PO:** un filtro con la resa delle foto della fotocamera commerciale vista su Instagram.
+- **Approvato:** piano P4.F1 in `docs/PROTOTYPE_PLAN.md`:
+  - nuovo stadio "alone" (halation + bloom) uguale in mirino e foto;
+  - distorsione a barilotto;
+  - **slot LUT attivato** con una LUT 17³ generata dal nostro codice (verdi spenti);
+  - **settimo preset "Compatta"** (nome provvisorio), che modifica F-003 (da sei a sette preset).
+- **Vincoli:**
+  - D-002 clean-room, niente codice né LUT di terzi;
+  - nessun nome o marchio della fotocamera commerciale (P-001 / Q-11);
+  - le foto di Instagram sono di terzi: solo riferimento visivo, mai nel repository né come dati di taratura.
+- **Esclusi:** infiltrazioni di luce (da discutere a parte); flash → P4.F2 (da dettagliare).
+
 ## In discussione
 
-### F-010 — Preset ispirato alla resa delle foto "Flashback" viste su Instagram — IN DISCUSSIONE
-- **Richiesta del PO:** un filtro che renda le foto come quelle della fotocamera Flashback (One35 V2).
-- **Vincoli già decisi:**
-  - D-002: niente codice né LUT del loro editor (GPL); si lavora "clean-room", ricostruendo la resa dalle caratteristiche visibili.
-  - P-001 / Q-11: non usare il nome "Flashback" né il loro marchio.
-  - Le foto di Instagram sono di terzi: si usano solo come riferimento visivo, non si salvano nel repository e non servono da dati di taratura.
-- Da decidere: approccio e collocazione (vedi proposta nella conversazione del 2026-12-18).
+(nessuna)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -255,6 +262,11 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-18: **P4.F1 implementata** (0.4.0-p4.f1): alone multi-passaggio, distorsione, LUT procedurale, preset "Compatta". Verifiche fuori dal telefono superate (vedi `docs/PROTOTYPE_PLAN.md`); manca la prova sull'S25.
+  - Scelta di dettaglio: l'halation si aggiunge solo attorno alle luci e il bloom sposta energia, così le zone chiare uniformi non prendono dominanti.
+
+- 2026-12-18: **P4.F1 approvata** (preset "Compatta", alone, LUT procedurale; settimo preset). Inizio implementazione.
+
 - 2026-12-18: il PO ha condiviso foto pubbliche (Instagram, di terzi) scattate con la fotocamera commerciale "Flashback" e chiede un filtro con quella resa. Aperta la discussione **F-010** (vedi "In discussione").
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).

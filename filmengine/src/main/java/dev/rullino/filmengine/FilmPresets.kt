@@ -1,7 +1,7 @@
 package dev.rullino.filmengine
 
 /**
- * The six curated presets (F-003). Names are provisional and descriptive (P-001); each preset
+ * The curated presets: the six of F-003 plus "Compatta" (F-010, P4.F1). Names are provisional and descriptive (P-001); each preset
  * is inspired by a film family, not a copy of a trademarked product.
  *
  * P4.2: hand-tuned parameters (M-P4.2). Calibration with LUTs comes later (D-003, Q-08).
@@ -94,7 +94,26 @@ object FilmPresets {
         ),
     )
 
-    val all = listOf(UsaEGetta, Dorato, Ritratto, Vivido, Verde, Anni90)
+    /**
+     * Cheap 35 mm compact on ISO 400 film (F-010): wide soft lens with strong vignette and
+     * barrel distortion, glowing highlights (halation + bloom), midtone contrast, creamy whites,
+     * cool/violet shadows, warm skin, muted greens (procedural LUT).
+     */
+    val Compatta = FilmPreset(
+        id = "compatta", displayName = "Compatta", iso = 400,
+        look = FilmLook(
+            chromaticAberration = 0.004f, edgeSoftness = 0.008f, vignetteK = 0.30f, distortion = 0.05f,
+            exposureEv = -0.1f, wbGain = Rgb(1.035f, 1.0f, 0.96f), saturation = 1.0f,
+            contrast = 0.86f, pivot = Rgb(0.50f, 0.56f, 0.62f),
+            blackLift = Rgb(0.034f, 0.030f, 0.046f), white = 0.95f,
+            glowThreshold = 0.5f, halationAmount = 1.0f, bloomAmount = 0.3f, glowRadius = 1.3f,
+            lut = LutRecipe(greenSaturation = 0.62f, greenHueShiftDeg = -10f),
+            shadowTint = Rgb(0.002f, -0.006f, 0.012f), highlightTint = Rgb(0.010f, 0.006f, -0.006f),
+            grainAmount = 0.050f, grainCellsPerHeight = 720f, grainChroma = 0.30f,
+        ),
+    )
+
+    val all = listOf(UsaEGetta, Dorato, Ritratto, Vivido, Verde, Anni90, Compatta)
 
     fun byId(id: String?): FilmPreset = all.firstOrNull { it.id == id } ?: UsaEGetta
 }

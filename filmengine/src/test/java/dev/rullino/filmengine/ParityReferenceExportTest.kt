@@ -18,6 +18,7 @@ class ParityReferenceExportTest {
         val colours = sampleColours()
         val sb = StringBuilder()
         sb.append("{\n  \"cols\": $cols, \"rows\": $rows, \"aspect\": $aspect,\n")
+        sb.append("  \"glow\": {\"workHeight\": ${FilmGlow.WORK_HEIGHT}, \"levels\": ${FilmGlow.LEVELS}},\n")
         sb.append("  \"colours\": [").append(colours.joinToString(",") { arr(it) }).append("],\n")
         sb.append("  \"presets\": [\n")
         // Every preset, plus one case with a non-symmetric anchoring matrix (catches a transposed upload).
@@ -54,6 +55,11 @@ class ParityReferenceExportTest {
         "blackLift" to rgb(l.blackLift), "white" to "${l.white}", "shadowTint" to rgb(l.shadowTint),
         "highlightTint" to rgb(l.highlightTint), "grainAmount" to "${l.grainAmount}",
         "grainCellsPerHeight" to "${l.grainCellsPerHeight}", "grainChroma" to "${l.grainChroma}",
+        "distortion" to "${l.distortion}", "glowThreshold" to "${l.glowThreshold}",
+        "halationAmount" to "${l.halationAmount}", "halationTint" to rgb(l.halationTint),
+        "bloomAmount" to "${l.bloomAmount}", "glowRadius" to "${l.glowRadius}",
+        "lutSize" to "${ProceduralLut.SIZE}",
+        "lut" to (l.lut?.let { r -> ProceduralLut.generate(r).joinToString(",", "[", "]") { (it.toInt() and 255).toString() } } ?: "null"),
     ).joinToString(", ", "{", "}") { "\"${it.first}\": ${it.second}" }
 
     /** 48 colours: grey ramp, approximate ColorChecker values, deterministic pseudo-random. */

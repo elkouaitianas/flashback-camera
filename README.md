@@ -31,7 +31,7 @@ Per controllare la parità GPU/CPU:
 python3 tools/shader_preview/parity_check.py
 ```
 
-Per generare il foglio di confronto dei sei preset:
+Per generare il foglio di confronto dei preset:
 
 ```bash
 python3 tools/shader_preview/render_look.py [immagine.png] [uscita.png]
@@ -41,6 +41,12 @@ Per controllare l'orientamento del percorso foto:
 
 ```bash
 python3 tools/shader_preview/orientation_check.py
+```
+
+Per controllare l'alone (P4.F1): nessun effetto su campi uniformi e stesso risultato tra mirino e foto:
+
+```bash
+python3 tools/shader_preview/glow_check.py
 ```
 
 Gli script eseguono lo shader dell'app fuori schermo con OpenGL; va bene anche Mesa. Servono `moderngl`, `numpy` e `Pillow`.

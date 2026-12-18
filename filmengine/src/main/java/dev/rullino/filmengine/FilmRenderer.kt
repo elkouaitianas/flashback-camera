@@ -14,15 +14,27 @@ import kotlin.math.pow
 class FilmRenderer(private val externalInput: Boolean = true) {
     private val program: Int
     private val vbo: Int
-    private val lutTexture: Int
+    private val identityLut: Int
+    private val blackTexture: Int
     private val loc = HashMap<String, Int>()
+    private val glow: FilmGlow
+
+    // Procedural LUT texture, regenerated when the recipe changes.
+    private var lutTexture = 0
+    private var lutRecipe: LutRecipe? = null
 
     init {
         program = linkProgram(
             FilmShaders.VERTEX,
             if (externalInput) FilmShaders.FRAGMENT_OES else FilmShaders.FRAGMENT_2D,
         )
-        lutTexture = createIdentityLut()
+        identityLut = createLutTexture(2, ByteArray(8 * 3).also { d ->
+            var i = 0
+            for (b in 0..1) for (g in 0..1) for (r in 0..1) {
+                d[i++] = (r * 255).toByte(); d[i++] = (g * 255).toByte(); d[i++] = (b * 255).toByte()
+            }
+        })
+        blackTexture = createBlackTexture()
         val quad = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(quad.size * 4).order(ByteOrder.nativeOrder())
             .asFloatBuffer().put(quad).also { it.position(0) }
@@ -32,10 +44,15 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, quad.size * 4, buf, GLES30.GL_STATIC_DRAW)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        glow = FilmGlow(::drawQuad)
     }
 
     private fun u(name: String) = loc.getOrPut(name) { GLES30.glGetUniformLocation(program, name) }
 
+    /**
+     * Draws one frame. With a glow look, the glow passes run first unless [prepareGlow] is false:
+     * a photo drawn in stripes calls [prepareGlow] once, then draws every stripe without it.
+     */
     fun draw(
         sourceTexture: Int,
         stMatrix: FloatArray,
@@ -44,29 +61,78 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         effectEnabled: Boolean,
         seed: Int,
         anchor: FloatArray = ColorAnchor.IDENTITY,
+        prepareGlow: Boolean = true,
+    ) {
+        val withGlow = effectEnabled && look.hasGlow
+        if (withGlow && prepareGlow) prepareGlow(sourceTexture, stMatrix, geometry, look, anchor)
+        setUniforms(sourceTexture, stMatrix, geometry, look, anchor, if (effectEnabled) 1 else 0, seed)
+        GLES30.glUniformMatrix3fv(u("uViewToImage"), 1, false, geometry.viewToImage, 0)
+        GLES30.glUniform1i(u("uGlow"), if (withGlow) 1 else 0)
+        drawQuad(program)
+    }
+
+    /** Computes the glow of this source (highlights → blurred halation and bloom textures). */
+    fun prepareGlow(
+        sourceTexture: Int,
+        stMatrix: FloatArray,
+        geometry: FrameGeometry,
+        look: FilmLook,
+        anchor: FloatArray = ColorAnchor.IDENTITY,
+    ) {
+        glow.run(geometry.imageAspect, look.glowRadius) {
+            setUniforms(sourceTexture, stMatrix, geometry, look, anchor, effect = 2, seed = 0)
+            // The working target covers the whole upright image: view coordinates = image coordinates.
+            GLES30.glUniformMatrix3fv(u("uViewToImage"), 1, false, IDENTITY3, 0)
+            GLES30.glUniform1i(u("uGlow"), 0)
+            drawQuad(program)
+        }
+    }
+
+    private fun setUniforms(
+        sourceTexture: Int,
+        stMatrix: FloatArray,
+        geometry: FrameGeometry,
+        look: FilmLook,
+        anchor: FloatArray,
+        effect: Int,
+        seed: Int,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         val target = if (externalInput) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GLES30.GL_TEXTURE_2D
         GLES30.glBindTexture(target, sourceTexture)
         GLES30.glUniform1i(u("uTex"), 0)
+        // LUT slot (D-003): procedural LUT when the look has one, identity otherwise.
+        val recipe = look.lut
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, lutTexture)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, if (recipe != null) lutFor(recipe) else identityLut)
         GLES30.glUniform1i(u("uLut"), 1)
-        GLES30.glUniform1f(u("uLutSize"), 2f)
-        GLES30.glUniform1f(u("uLutAmount"), 0f)
+        GLES30.glUniform1f(u("uLutSize"), if (recipe != null) ProceduralLut.SIZE.toFloat() else 2f)
+        GLES30.glUniform1f(u("uLutAmount"), if (recipe != null) 1f else 0f)
+        // Glow textures (black placeholders until a glow has been prepared).
+        val glowReady = look.hasGlow && effect == 1
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (glowReady) glow.halationTexture else blackTexture)
+        GLES30.glUniform1i(u("uHalation"), 2)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (glowReady) glow.bloomTexture else blackTexture)
+        GLES30.glUniform1i(u("uBloom"), 3)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glUniformMatrix3fv(u("uViewToImage"), 1, false, geometry.viewToImage, 0)
         GLES30.glUniformMatrix3fv(u("uImageToBuffer"), 1, false, geometry.imageToBuffer, 0)
         GLES30.glUniformMatrix4fv(u("uStMatrix"), 1, false, stMatrix, 0)
         GLES30.glUniform1f(u("uImageAspect"), geometry.imageAspect)
-        GLES30.glUniform1i(u("uEffect"), if (effectEnabled) 1 else 0)
+        GLES30.glUniform1i(u("uEffect"), effect)
         GLES30.glUniformMatrix3fv(u("uAnchor"), 1, false, anchor, 0)
+        GLES30.glUniform1f(u("uDistortion"), look.distortion)
         GLES30.glUniform1f(u("uCa"), look.chromaticAberration)
         GLES30.glUniform1f(u("uSoftness"), look.edgeSoftness)
         GLES30.glUniform1f(u("uVignetteK"), look.vignetteK)
         GLES30.glUniform1f(u("uExposure"), 2f.pow(look.exposureEv))
         GLES30.glUniform3fv(u("uWbGain"), 1, look.wbGain.toArray(), 0)
+        GLES30.glUniform1f(u("uGlowThreshold"), look.glowThreshold)
+        val tint = look.halationTint
+        GLES30.glUniform3f(u("uHalationTint"), tint.r * look.halationAmount, tint.g * look.halationAmount, tint.b * look.halationAmount)
+        GLES30.glUniform1f(u("uBloomAmount"), look.bloomAmount)
         GLES30.glUniform1f(u("uSaturation"), look.saturation)
         GLES30.glUniform1f(u("uContrast"), look.contrast)
         GLES30.glUniform3fv(u("uPivot"), 1, look.pivot.toArray(), 0)
@@ -78,9 +144,20 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glUniform1f(u("uGrainCells"), look.grainCellsPerHeight)
         GLES30.glUniform1f(u("uGrainChroma"), look.grainChroma)
         GLES30.glUniform1ui(u("uSeed"), seed)
+    }
 
+    private fun lutFor(recipe: LutRecipe): Int {
+        if (recipe != lutRecipe || lutTexture == 0) {
+            if (lutTexture != 0) GLES30.glDeleteTextures(1, intArrayOf(lutTexture), 0)
+            lutTexture = createLutTexture(ProceduralLut.SIZE, ProceduralLut.generate(recipe))
+            lutRecipe = recipe
+        }
+        return lutTexture
+    }
+
+    private fun drawQuad(prog: Int) {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
-        val aPos = GLES30.glGetAttribLocation(program, "aPos")
+        val aPos = GLES30.glGetAttribLocation(prog, "aPos")
         GLES30.glEnableVertexAttribArray(aPos)
         GLES30.glVertexAttribPointer(aPos, 2, GLES30.GL_FLOAT, false, 0, 0)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
@@ -91,22 +168,21 @@ class FilmRenderer(private val externalInput: Boolean = true) {
     fun release() {
         GLES30.glDeleteProgram(program)
         GLES30.glDeleteBuffers(1, intArrayOf(vbo), 0)
-        GLES30.glDeleteTextures(1, intArrayOf(lutTexture), 0)
+        GLES30.glDeleteTextures(3, intArrayOf(identityLut, blackTexture, lutTexture), 0)
+        glow.release()
     }
 
     companion object {
-        /** 2×2×2 identity LUT bound to the LUT slot until calibrated LUTs exist (D-003). */
-        private fun createIdentityLut(): Int {
+        private val IDENTITY3 = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+
+        /** RGB8 3D texture, red fastest (layout of [ProceduralLut.generate]). */
+        private fun createLutTexture(size: Int, data: ByteArray): Int {
             val ids = IntArray(1)
             GLES30.glGenTextures(1, ids, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, ids[0])
-            val data = ByteBuffer.allocateDirect(8 * 3)
-            for (b in 0..1) for (g in 0..1) for (r in 0..1) {
-                data.put((r * 255).toByte()).put((g * 255).toByte()).put((b * 255).toByte())
-            }
-            data.position(0)
+            val buf = ByteBuffer.allocateDirect(data.size).put(data).also { it.position(0) }
             GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGB8, 2, 2, 2, 0, GLES30.GL_RGB, GLES30.GL_UNSIGNED_BYTE, data)
+            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGB8, size, size, size, 0, GLES30.GL_RGB, GLES30.GL_UNSIGNED_BYTE, buf)
             for (p in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) {
                 GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, p, GLES30.GL_LINEAR)
             }
@@ -114,6 +190,18 @@ class FilmRenderer(private val externalInput: Boolean = true) {
                 GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, p, GLES30.GL_CLAMP_TO_EDGE)
             }
             GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, 0)
+            return ids[0]
+        }
+
+        /** 1×1 black 2D texture bound to the glow samplers when there is no glow. */
+        private fun createBlackTexture(): Int {
+            val ids = IntArray(1)
+            GLES30.glGenTextures(1, ids, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
+            val px = ByteBuffer.allocateDirect(4).put(byteArrayOf(0, 0, 0, -1)).also { it.position(0) }
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 1, 1, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, px)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
             return ids[0]
         }
 
@@ -143,7 +231,7 @@ class FilmRenderer(private val externalInput: Boolean = true) {
             return s
         }
 
-        private fun linkProgram(vs: String, fs: String): Int {
+        internal fun linkProgram(vs: String, fs: String): Int {
             val v = compile(GLES30.GL_VERTEX_SHADER, vs)
             val f = compile(GLES30.GL_FRAGMENT_SHADER, fs)
             val p = GLES30.glCreateProgram()

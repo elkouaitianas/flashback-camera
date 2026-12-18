@@ -31,7 +31,7 @@ def main():
 
     worst_all = 0.0
     for p in ref["presets"]:
-        out = np.asarray(render(Image.fromarray(src), p["look"], grain=False, anchor=p.get("anchor"))).astype(float)
+        out = np.asarray(render(Image.fromarray(src), p["look"], grain=False, anchor=p.get("anchor"), glow=False)).astype(float)
         worst = 0.0
         for i, exp in enumerate(p["expected"]):
             cx, ry = i % cols, i // cols
