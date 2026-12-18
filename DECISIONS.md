@@ -73,9 +73,19 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Motivazione:** il modello A è affollatissimo su Android; il modello B puro genera frustrazione e abbandono (Gudak, Dispo, Lapse); il mercato converge su vincoli opzionali (Flashback One35, NOMO PRO, Patchy, WorthWait). Fonte: `docs/research/research_competitors.md`.
 - **Alternative scartate:** A, fotocamera libera (nessuna identità, mercato saturo); B, usa e getta puro (vincoli obbligatori = abbandono).
 
+### F-002 — Struttura dei preset ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **preset curati, costruiti a strati.**
+  - L'utente sceglie **un solo preset**.
+  - Internamente ogni preset è composto da strati: **pellicola** (curva, LUT di carattere, grana) + **ottica/corpo** (vignettatura, morbidezza, aberrazione, distorsione) + **laboratorio** (scansione stile Frontier/Noritsu, neri, nitidezza) + sovrimpressioni opzionali (data).
+  - Il **flash è un controllo separato**, valido per qualsiasi preset.
+  - Gli strati restano predisposti per una futura combinazione libera pellicola × fotocamera (funzione avanzata o a pagamento).
+- **Motivazione:** una sola scelta per l'utente; nessun doppione nel catalogo; credibilità fisica (separazione delle cause da `research_film_aesthetics.md`); evoluzione verso la combinazione libera senza riscritture.
+- **Alternative scartate:** preset monolitici (duplicazioni, nessuna evoluzione); pellicola × fotocamera già nell'MVP (due scelte per l'utente, 15+ combinazioni da tarare).
+
 ## In discussione
 
-Nessuna. Prossima questione: F-002 (struttura dei preset).
+Nessuna. Prossima questione: F-003 (set di preset dell'MVP).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -102,6 +112,8 @@ Nessuna. Prossima questione: F-002 (struttura dei preset).
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-002 approvata** (preset curati a strati, flash come controllo separato).
 
 - 2026-12-18: **F-001 approvata** (rullino flessibile). Le proposte di dettaglio (stile al primo avvio, default, attesa, niente social) restano da confermare.
 
