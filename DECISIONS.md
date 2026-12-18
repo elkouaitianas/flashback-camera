@@ -28,9 +28,20 @@
 - **Motivazione:** mantiene aperte tutte le strade (commerciale, open source o permissiva in futuro). Il vantaggio pratico della GPL sarebbe piccolo: il codice di riferimento è Python/WGSL desktop, quindi va riscritto comunque, e le sue LUT sono il look di un altro prodotto.
 - **Alternative scartate:** open source GPL-3.0 (scelta difficile da invertire, complica un modello commerciale); licenza permissiva subito (stessi vincoli della proprietaria e nessun vantaggio immediato).
 
+### D-003 — Rappresentazione del look delle pellicole ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **soluzione ibrida shader + LUT 3D**.
+  - **Shader (parametri regolabili):** effetti fisici (ottica, halation, bloom, grana, vignettatura, flash) e curva tonale e d'esposizione.
+  - **LUT 3D compatta** (33³, ~100 KB per preset): solo il "carattere" cromatico (spostamenti di tinta selettivi, crossover tra canali).
+  - **LUT generate da noi offline** con una pipeline Python riproducibile, basata su dipendenze permissive (es. colour-science BSD-3, spectral_film_lut MIT). Taratura visiva usando spektrafilm solo come riferimento esterno (D-002).
+  - La stessa pipeline offline produrrà le immagini dimostrative della Fase 5.
+- **Motivazione:** combina la fedeltà cromatica di una LUT (incarnati, verdi, blu) con la modulabilità di uno shader parametrico (slider, adattamento all'esposizione). Le LUT sono un nostro asset, coerente con D-002.
+- **Alternative scartate:** solo shader parametrico (difficile ottenere spostamenti di tinta credibili); solo LUT (scatola nera poco modulabile, e gli effetti fisici vanno comunque calcolati a parte).
+- **Costo aggiuntivo stimato:** ~1–2 settimane-persona per la catena di generazione delle LUT.
+
 ## In discussione
 
-Nessuna. Prossima questione da discutere: Q-03 (rappresentazione del look).
+Nessuna. Prossima questione da discutere: Q-04 (percorso RAW nell'MVP).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -51,7 +62,6 @@ Nessuna. Prossima questione da discutere: Q-03 (rappresentazione del look).
 | ID | Questione | Quando |
 |----|-----------|--------|
 | Q-02 | **Nome del prodotto.** "Flashback Camera" collide con il prodotto commerciale Flashback (joinflashback.co, fotocamera One35 + app Android/iOS). Serve un nome diverso? | Prima di qualunque pubblicazione |
-| Q-03 | Rappresentazione del look: shader parametrico, LUT 3D o ibrida (`TECHNICAL_RESEARCH.md` §7.2) | Dopo D-001 |
 | Q-04 | Percorso RAW: incluso nell'MVP o in una milestone successiva? | Dopo D-001 |
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
@@ -59,6 +69,8 @@ Nessuna. Prossima questione da discutere: Q-03 (rappresentazione del look).
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **D-003 approvata** (look ibrido shader + LUT generate da noi). Q-03 risolta.
 
 - 2026-12-18: **D-002 approvata** (codice proprietario, reimplementazione clean-room). Q-01 risolta.
 
