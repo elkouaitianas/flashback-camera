@@ -171,6 +171,8 @@ CameraX offre una scorciatoia: un `CameraEffect` con target `PREVIEW | IMAGE_CAP
 - Si parte con B. In una milestone successiva si aggiunge un percorso **RAW → sviluppo proprio** (CameraX `OUTPUT_FORMAT_RAW_JPEG`), che è il modo in cui lavora flashback-raw-editor e garantisce il massimo controllo del tono.
 - Non è un'alternativa a B ma la sua **estensione naturale**: la cito perché impatta sul disegno dei moduli fin dall'inizio (la pipeline deve accettare ingressi diversi).
 
+> **Approfondimento sulla coerenza:** `docs/research/consistency_deep_dive.md` (otto fonti di differenza, tecnica di "ancoraggio cromatico", metriche di accettazione).
+
 **Scartate:** Vulkan (complessità senza beneficio per il nostro carico), Filament, Flutter o React Native come cuore, Media3Effect (in alpha dal 2025 [V]).
 
 | Criterio | A | **B** | C | D |

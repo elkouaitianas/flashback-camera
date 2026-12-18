@@ -15,7 +15,11 @@ Nessuna decisione approvata.
   - **B: doppio percorso, stesso shader (CameraX + renderer OpenGL ES proprio)** ← raccomandata;
   - C: Camera2 completo + GLES;
   - D: B con estensione futura al RAW.
-- **Raccomandazione:** B, progettata per evolvere in D.
+- **Raccomandazione:** B, progettata per evolvere in D, con **ancoraggio cromatico** della foto al frame del mirino e criterio di coerenza misurabile (ΔE2000 medio ≤ 2).
+- **Approfondimento (2026-12-18, richiesto dal PO):** `docs/research/consistency_deep_dive.md`.
+  - Otto fonti di differenza tra mirino e foto. Cinque sono eliminabili. Tre (rumore e nitidezza, tone mapping, multi-frame del produttore) dipendono dal telefono e vanno misurate.
+  - Il flash resta incoerente per natura in tutte le architetture.
+  - Camera2 (C) non risolve le differenze dell'ISP.
 - **Motivazione:** è l'unica opzione che rispetta sia il requisito "foto di qualità" (P2) sia la coerenza preview/foto (P1) con una complessità sostenibile. A è stata verificata come inadatta: lo snapshot ha la risoluzione del flusso preview e non è supportato con un processore personalizzato (sorgente androidx). C ha costi di complessità e frammentazione sproporzionati per un MVP.
 
 ## Alternative scartate (proposte, da confermare insieme a D-001)
@@ -41,9 +45,12 @@ Nessuna decisione approvata.
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
+| Q-09 | Ancoraggio cromatico della foto al mirino: sì o no? Soglie di accettazione (ΔE2000 ≤ 2, luminanza ≤ 1/6 stop, inquadratura ≥ 98%) | Con D-001 |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: il PO ha chiesto di approfondire la **coerenza mirino/foto** prima di decidere D-001. Aggiunto `docs/research/consistency_deep_dive.md`.
 
 - 2026-12-18: Fase 1 completata.
   - Il repository principale era vuoto. Sono stati aggiunti **solo documenti** (nessun codice applicativo): `PRODUCT_VISION.md`, `TECHNICAL_RESEARCH.md`, `DECISIONS.md` e `docs/research/` (i report di dettaglio delle tre ricerche delegate).
