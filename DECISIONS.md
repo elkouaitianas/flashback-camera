@@ -16,9 +16,21 @@
 - **Da verificare nello spike sul dispositivo:** soglie di coerenza **proposte** (ΔE2000 medio ≤ 2, luminanza ≤ 1/6 stop, inquadratura ≥ 98%). Verranno confermate o riviste con i dati misurati.
 - **Non incluso in questa decisione:** UI in Jetpack Compose (raccomandata, da confermare), rappresentazione del look (Q-03), percorso RAW nell'MVP (Q-04).
 
+### D-002 — Licenza del codice dell'app ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** codice **proprietario** (tutti i diritti riservati), per ora. Si potrà rivalutare in futuro un'apertura (open source o licenza permissiva).
+- **Regole che ne derivano:**
+  1. **Nessun codice, shader, LUT o tabella di parametri** proveniente da progetti GPL, AGPL, CC BY-NC o senza licenza entra nel repository: flashback-raw-editor, spektrafilm, darktable, RawTherapee, PhotonCamera, Open Camera, i cloni "dazz-cam" ecc.
+  2. Quei progetti si possono **studiare** (idee, ordine degli stadi, documentazione) e **reimplementare da zero** ("clean-room").
+  3. Gli strumenti GPL si possono usare **offline, fuori dall'app**, come riferimento visivo. Ad esempio spektrafilm come "ground truth" per tarare i look. I loro output non vengono inclusi nell'app senza una verifica legale.
+  4. Dipendenze ammesse: licenze permissive (Apache-2.0, MIT, BSD), verificate e annotate prima dell'aggiunta. Esempi: CameraX/AndroidX, Egloo, spectral_film_lut (tool offline).
+  5. Asset CC BY-SA (es. le HaldCLUT di Pat David) esclusi finché non c'è una verifica legale.
+- **Motivazione:** mantiene aperte tutte le strade (commerciale, open source o permissiva in futuro). Il vantaggio pratico della GPL sarebbe piccolo: il codice di riferimento è Python/WGSL desktop, quindi va riscritto comunque, e le sue LUT sono il look di un altro prodotto.
+- **Alternative scartate:** open source GPL-3.0 (scelta difficile da invertire, complica un modello commerciale); licenza permissiva subito (stessi vincoli della proprietaria e nessun vantaggio immediato).
+
 ## In discussione
 
-Nessuna. Prossima questione da discutere: Q-01.
+Nessuna. Prossima questione da discutere: Q-03 (rappresentazione del look).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -32,13 +44,12 @@ Nessuna. Prossima questione da discutere: Q-01.
 | Media3Effect per la camera | Ancora in alpha (1.0.0-alpha04, 2025) |
 | Architettura A (foto = snapshot del mirino) | Foto a risoluzione e qualità video; snapshot non supportato con un processore personalizzato |
 | Architettura C (Camera2 completo) per l'MVP | Complessità 3–5× superiore senza risolvere le differenze dell'ISP; resta un'opzione se B mostra limiti |
-| Riuso diretto del codice di flashback-raw-editor | Python/WGSL desktop, licenza GPL-3.0 (vedi Q-01) |
+| Riuso diretto del codice di flashback-raw-editor | Python/WGSL desktop, licenza GPL-3.0 (vedi D-002) |
 
 ## Questioni aperte
 
 | ID | Questione | Quando |
 |----|-----------|--------|
-| Q-01 | **Licenza del prodotto.** Closed-source o commerciale (quindi nessun codice GPL) oppure open source GPL (quindi riuso possibile di flashback-raw-editor, spektrafilm ecc.)? | Presto: condiziona le fonti utilizzabili |
 | Q-02 | **Nome del prodotto.** "Flashback Camera" collide con il prodotto commerciale Flashback (joinflashback.co, fotocamera One35 + app Android/iOS). Serve un nome diverso? | Prima di qualunque pubblicazione |
 | Q-03 | Rappresentazione del look: shader parametrico, LUT 3D o ibrida (`TECHNICAL_RESEARCH.md` §7.2) | Dopo D-001 |
 | Q-04 | Percorso RAW: incluso nell'MVP o in una milestone successiva? | Dopo D-001 |
@@ -48,6 +59,8 @@ Nessuna. Prossima questione da discutere: Q-01.
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **D-002 approvata** (codice proprietario, reimplementazione clean-room). Q-01 risolta.
 
 - 2026-12-18: **D-001 approvata** (B + ancoraggio cromatico). Q-09 risolta e incorporata in D-001.
 
