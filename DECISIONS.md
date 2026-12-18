@@ -133,9 +133,20 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Motivazione:** fedeltà all'esperienza usa e getta (ottica fissa ~30 mm, rullino da 27), qualità (niente zoom digitale prima dell'effetto), nessun obbligo frustrante.
 - **Alternative scartate:** 24 o 36 scatti; cambio pellicola libero; flash sempre acceso; data sempre attiva; zoom digitale libero.
 
+### F-007 — Rullino e salvataggio ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **foto finali in galleria, originali privati.**
+  - Prima dello sviluppo le foto restano private e nascoste, anche alla galleria.
+  - Allo sviluppo la foto finale va nella galleria del telefono (MediaStore), in un album dedicato all'app.
+  - L'**originale** (prima dell'effetto film) resta nello spazio privato dell'app. Nel rullino è disponibile il confronto originale/elaborata e in futuro il ri-sviluppo con preset aggiornati.
+  - Un'impostazione permette di non conservare gli originali o di eliminarli automaticamente dopo un certo tempo.
+  - EXIF della foto finale: data e ora, dati di scatto, nome del preset, nome dell'app. Nel rullino ogni foto mostra preset, data e ora.
+- **Costo:** ~3–5 MB in più per foto (~100 MB per rullino da 27), gestibile con l'impostazione di pulizia.
+- **Alternative scartate:** solo foto finali (niente confronto né ri-sviluppo); tutto in galleria (doppioni).
+
 ## In discussione
 
-Nessuna. Prossima questione: F-007 (rullino: salvataggio delle foto e degli originali).
+Nessuna. Prossima questione: Q-06 → F-008 (flash).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -162,6 +173,8 @@ Nessuna. Prossima questione: F-007 (rullino: salvataggio delle foto e degli orig
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-007 approvata** (foto finali in galleria, originali privati).
 
 - 2026-12-18: **F-006 approvata** (regole dello stile "Usa e getta"; obiettivi fissi). Q-10 risolta.
 
