@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -36,12 +38,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.rullino.camera.FilmViewfinderView
 import dev.rullino.camera.ViewfinderCamera
+import dev.rullino.filmengine.FilmPreset
+import dev.rullino.filmengine.FilmPresets
 import dev.rullino.roll.RollState
 
 // Palette of the "Analogico tattile" direction (F-009): own colours, no film-brand trade dress.
@@ -55,10 +63,13 @@ private val Accent = Color(0xFFE8834A)
 fun CameraScreen() {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    val prefs = remember { context.getSharedPreferences("prototype", android.content.Context.MODE_PRIVATE) }
+    var preset by remember { mutableStateOf(FilmPresets.byId(prefs.getString("preset", null))) }
     var effectOn by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     val roll = remember { RollState() }
     val view = remember { FilmViewfinderView(context) }
+    view.look = preset.look
 
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -79,7 +90,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.1 · solo mirino · scatto non ancora disponibile",
+            "PROTOTIPO P4.2 · solo mirino · scatto non ancora disponibile",
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -90,8 +101,8 @@ fun CameraScreen() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text("USA E GETTA · v0", color = Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("look non calibrato · ISO 800", color = Muted, fontSize = 11.sp)
+                Text(preset.displayName.uppercase(), color = Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("ISO ${preset.iso} · parametri a mano, non calibrato", color = Muted, fontSize = 11.sp)
             }
             Counter(roll.remaining)
         }
@@ -101,9 +112,15 @@ fun CameraScreen() {
                 .background(Color.Black).cornerMarks(Cream),
         ) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+            if (preset.dateStamp && effectOn) DateStampPreview(Modifier.align(Alignment.BottomEnd))
             error?.let {
                 Text("Errore fotocamera: $it", color = Cream, modifier = Modifier.align(Alignment.Center).padding(16.dp))
             }
+        }
+
+        PresetStrip(preset) {
+            preset = it
+            prefs.edit().putString("preset", it.id).apply()
         }
 
         Spacer(Modifier.weight(1f))
@@ -147,6 +164,35 @@ private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
     ) {
         Text(label, color = if (active) Body else Cream, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
     }
+}
+
+@Composable
+private fun PresetStrip(selected: FilmPreset, onSelect: (FilmPreset) -> Unit) {
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(FilmPresets.all, key = { it.id }) { p ->
+            Chip(p.displayName.uppercase(), active = p == selected) { onSelect(p) }
+        }
+    }
+}
+
+/**
+ * Date stamp preview (Anni '90). Approximate: drawn by the UI over the viewfinder. From P4.3 it
+ * is rendered into the photo by the film pipeline itself.
+ */
+@Composable
+private fun DateStampPreview(modifier: Modifier) {
+    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("''yy  M  d")) }
+    Text(
+        date,
+        modifier = modifier.padding(end = 22.dp, bottom = 18.dp),
+        style = TextStyle(
+            color = Color(0xFFFF9A3C), fontSize = 17.sp, fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold, shadow = Shadow(Color(0xFFFF6A00), blurRadius = 10f),
+        ),
+    )
 }
 
 /** Corner marks of the viewfinder frame (F-009). */

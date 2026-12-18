@@ -176,6 +176,12 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 ### M-P4 — Piano del prototipo (Fase 4) — ✅ APPROVATA (2026-12-18)
 - **Decisione:** il prototipo segue `docs/PROTOTYPE_PLAN.md`: quattro milestone (P4.1 → P4.4), ciascuna verificata e mostrata prima di passare alla successiva.
 
+### M-P4.2 — Preset del mirino: prima i parametri — ✅ APPROVATA (2026-12-18)
+- **Decisione:** in P4.2 i sei preset sono solo **valori regolati a mano** del motore parametrico (curva, dominante, saturazione, viraggio ombre/luci, grana, vignettatura, ottica leggera).
+  - Le LUT (D-003) arrivano dopo, con la Fase 5 e con le eventuali scansioni reali (Q-08).
+  - Il punto di aggancio per la LUT è già nella pipeline, con intensità 0.
+- **Motivo:** milestone più breve, preset giudicabili subito sul telefono; senza scansioni reali una calibrazione via LUT sarebbe comunque approssimativa.
+
 ## In discussione
 - (nessuna decisione in discussione)
 
@@ -197,7 +203,6 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 | ID | Questione | Quando |
 |----|-----------|--------|
-| Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
 | Q-11 | Nome definitivo dell'app e dei preset (ricerca marchi UE/USA, verifica store) | Prima della pubblicazione |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
@@ -208,6 +213,8 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - 2026-12-18: **M-P4 approvata.** `dl.google.com` aggiunto all'ambiente cloud (approvato dal PO). Inizio milestone P4.1.
 - 2026-12-18: **P4.1 completata** (vedi `docs/PROTOTYPE_PLAN.md`, "Stato delle milestone"). Primo APK di debug consegnato. In attesa della verifica sul telefono prima di P4.2.
 - 2026-12-18: il PO ha installato l'APK P4.1: **il mirino funziona** (orientamento corretto). Modello del telefono ancora da indicare (Q-07).
+- 2026-12-18: **Q-07 risolta:** dispositivo di test **Samsung Galaxy S25**. M-P4.2 approvata (prima i parametri); inizio P4.2.
+- 2026-12-18: **P4.2 completata** (sei preset, parità GPU/CPU ≤ 0,24 LSB). In attesa della verifica sul Galaxy S25 prima di P4.3.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 

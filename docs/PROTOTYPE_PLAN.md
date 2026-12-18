@@ -104,3 +104,46 @@ Sono versioni volutamente stabili. AGP 9 e Compose 1.13 richiedono compileSdk 37
 **Nota:** dagli schermi grandi con Android 16 l'orientamento verticale fisso può essere ignorato (su telefono resta valido).
 
 Anteprima su carta di prova sintetica (sinistra originale, destra effetto v0): `docs/prototype/p4.1_look_v0_chart.png`.
+
+### P4.2 — I sei preset nel mirino: ✅ completata, in attesa di verifica sul Galaxy S25
+
+**Decisione:** M-P4.2. Solo parametri regolati a mano; le LUT arrivano dopo.
+
+**Cosa c'è di nuovo**
+- **`FilmPresets`:** Usa e getta, Dorato, Ritratto, Vivido, Verde, Anni '90. Ogni preset è solo un insieme di valori di `FilmLook`; il codice del motore resta uno.
+- **Pipeline estesa** (un solo corpo shader, `FRAGMENT_BODY`, usato sia dal mirino con texture OES sia, da P4.3, dalla foto con texture 2D):
+  - ottica: aberrazione cromatica laterale, morbidezza ai bordi (sfocatura esagonale a 7 campioni, raggio in unità di altezza immagine), vignettatura;
+  - emulsione: dominante, saturazione, curva per canale;
+  - **punto di aggancio LUT** (D-003): texture 3D identità con intensità 0;
+  - laboratorio: viraggio ombre/luci (stile Frontier o Noritsu);
+  - grana con dimensione legata alla sensibilità e una quota di grana di colore;
+  - dithering.
+- **Interfaccia:**
+  - striscia dei preset sotto il mirino, con la scelta memorizzata;
+  - nome e ISO del preset in alto;
+  - anteprima della data in sovrimpressione per Anni '90.
+
+**Verifiche fatte**
+- **19 test unitari superati.** Coprono:
+  - sei preset con id unici;
+  - data in sovrimpressione solo su Anni '90;
+  - rampa di grigi monotona e nei limiti per ogni preset;
+  - dominante sui grigi moderata (< 0,08);
+  - mezzitoni nel mezzo;
+  - vignettatura;
+  - grana più grossa sulle pellicole più sensibili.
+- **Parità GPU/CPU** (`tools/shader_preview/parity_check.py`): 48 campioni per 6 preset, renderizzati con lo shader vero via Mesa e confrontati con `FilmColorReference` (Kotlin). Scarto massimo 0,24 LSB, tolleranza 2 LSB.
+- **Correzione fatta grazie ai test:** il test sulla dominante ha bocciato la prima taratura di Dorato (grigi marroni); corretti Dorato e Verde.
+- **Lint:** nessun errore.
+- **Foglio di confronto** sulla carta sintetica: `docs/prototype/p4.2_presets_chart.png`.
+
+**Non verificato (serve il telefono):**
+- fluidità con i nuovi effetti (fino a 21 letture di texture per pixel con aberrazione e morbidezza attive);
+- resa dei preset su scene reali.
+
+**Approssimato:** la data di Anni '90 nel mirino è disegnata dall'interfaccia, non dallo shader. Nella foto (P4.3) la renderizza la pipeline.
+
+**Non incluso:**
+- alone (halation/bloom): richiede un passaggio di sfocatura ampia; da valutare con P4.3;
+- flash;
+- scatto.

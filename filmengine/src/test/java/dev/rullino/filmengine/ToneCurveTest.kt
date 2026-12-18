@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ToneCurveTest {
-    private val look = FilmLook.DisposableV0
+    private val look = FilmPresets.UsaEGetta.look
 
     private fun curve(lin: Float, pivot: Float = look.pivot.g, lift: Float = look.blackLift.g) =
         ToneCurve.apply(lin, look.contrast, pivot, lift, look.white)
@@ -31,7 +31,7 @@ class ToneCurveTest {
     }
 
     @Test fun lowerPivotBrightensChannel() {
-        // Red pivot < blue pivot gives the warm cast of the v0 look.
+        // Red pivot < blue pivot gives the warm cast of Usa e getta.
         assertTrue(curve(0.18f, look.pivot.r) > curve(0.18f, look.pivot.b))
     }
 

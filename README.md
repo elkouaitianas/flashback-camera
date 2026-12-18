@@ -17,10 +17,24 @@ Requisiti: JDK 17+ e Android SDK (platform 36). Il percorso dell'SDK va in `loca
 
 L'APK viene generato in `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Anteprima dello shader senza telefono
+## Anteprima e verifica dello shader senza telefono
+
+I parametri dei preset si esportano dai test Kotlin, che sono l'unica fonte. Per eseguirli:
+
+```bash
+./gradlew :filmengine:testDebugUnitTest
+```
+
+Per controllare la parità GPU/CPU:
+
+```bash
+python3 tools/shader_preview/parity_check.py
+```
+
+Per generare il foglio di confronto dei sei preset:
 
 ```bash
 python3 tools/shader_preview/render_look.py [immagine.png] [uscita.png]
 ```
 
-Lo script esegue lo shader del mirino fuori schermo con OpenGL (va bene anche Mesa) e affianca originale ed effetto.
+Gli script eseguono lo shader dell'app fuori schermo con OpenGL; va bene anche Mesa. Servono `moderngl`, `numpy` e `Pillow`.

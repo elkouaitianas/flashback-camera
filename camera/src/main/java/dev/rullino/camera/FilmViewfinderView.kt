@@ -12,6 +12,7 @@ import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
 import androidx.core.content.ContextCompat
 import dev.rullino.filmengine.FilmLook
+import dev.rullino.filmengine.FilmPresets
 import dev.rullino.filmengine.FilmRenderer
 import dev.rullino.filmengine.FrameGeometry
 import javax.microedition.khronos.egl.EGLConfig
@@ -26,7 +27,7 @@ import javax.microedition.khronos.opengles.GL10
 class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
 
     /** Set by the host; read on the GL thread every frame. */
-    @Volatile var look: FilmLook = FilmLook.DisposableV0
+    @Volatile var look: FilmLook = FilmPresets.UsaEGetta.look
     @Volatile var effectEnabled: Boolean = true
 
     private val main = Handler(Looper.getMainLooper())

@@ -1,0 +1,36 @@
+package dev.rullino.filmengine
+
+import kotlin.math.pow
+
+/**
+ * CPU reference of the shader's colour path for a uniform area (no grain, no LUT, no dither;
+ * chromatic aberration and edge softness do not change a uniform area).
+ *
+ * It is the ground truth for the GPU parity check (`tools/shader_preview/parity_check.py`) and
+ * documents the pipeline order in plain code. Keep it in step with [FilmShaders].
+ */
+object FilmColorReference {
+    private val LUMA = floatArrayOf(0.2126f, 0.7152f, 0.0722f)
+
+    /**
+     * @param srgb camera pixel, sRGB-encoded, components in [0,1]
+     * @param r2 squared distance from the image centre, in half-image-height units
+     * @return display-encoded output, components in [0,1]
+     */
+    fun apply(srgb: FloatArray, r2: Float, look: FilmLook): FloatArray {
+        val gain = 2f.pow(look.exposureEv) / (1f + look.vignetteK * r2).pow(2)
+        val wb = look.wbGain.toArray()
+        val lin = FloatArray(3) { ToneCurve.srgbToLinear(srgb[it]) * gain * wb[it] }
+        val luma = lin.indices.sumOf { (lin[it] * LUMA[it]).toDouble() }.toFloat()
+        for (i in 0..2) lin[i] = maxOf(luma + (lin[i] - luma) * look.saturation, 0f)
+
+        val pivot = look.pivot.toArray()
+        val lift = look.blackLift.toArray()
+        val disp = FloatArray(3) { ToneCurve.apply(lin[it], look.contrast, pivot[it], lift[it], look.white) }
+
+        val y = (disp.indices.sumOf { (disp[it] * LUMA[it]).toDouble() }.toFloat()).coerceIn(0f, 1f)
+        val st = look.shadowTint.toArray()
+        val ht = look.highlightTint.toArray()
+        return FloatArray(3) { (disp[it] + st[it] * (1 - y) * (1 - y) + ht[it] * y * y).coerceIn(0f, 1f) }
+    }
+}
