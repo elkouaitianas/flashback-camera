@@ -231,6 +231,13 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - 2026-12-18: il PO conferma sul Galaxy S25 che con l'APK 0.2.1 **l'immagine nel mirino è dritta**.
 - 2026-12-18: il PO giudica **belli i sei preset** sul Galaxy S25; nessun problema di fluidità segnalato. Richiesta: mirino leggermente più grande. Margini laterali del mirino ridotti da 16 a 4 dp (circa +7% per lato, +15% di area); le altre righe mantengono il margine. APK 0.2.2.
 - 2026-12-18: **P4.3 completata** (scatto con lo stesso shader, ancoraggio base, metriche, salvataggio). Dipendenze aggiunte, entrambe Apache-2.0: `kotlinx-coroutines-android` 1.9.0 (già presente in modo indiretto) e `androidx.exifinterface` 1.4.2. In attesa della verifica sul Galaxy S25 prima di P4.4.
+- 2026-12-18: **prima misura reale P4.3 sul Galaxy S25** (interno, luce fluorescente, preset Ritratto):
+  - inquadratura 100% (spostamento 0,0);
+  - luminanza −0,00 stop ✓;
+  - ΔE2000 2,27 ✗ (obiettivo ≤ 2), contro 4,30 senza ancoraggio;
+  - ancoraggio con diagonale R 1,00 G 0,99 B 1,11 su 2995 campioni;
+  - foto 3060×4080, sviluppo in 603 ms.
+  - Lo scatto funziona end-to-end; orientamento, ritaglio ed esposizione sono coerenti.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 
