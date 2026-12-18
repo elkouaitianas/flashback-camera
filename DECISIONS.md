@@ -165,9 +165,18 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - Palette e caratteri retrò ma propri, lontani dal giallo e rosso di Kodak (rischio di imitare l'identità visiva di un marchio). Quelli dei mockup sono provvisori.
 - **Alternative scartate:** A scheuomorfica (il mirino piccolo nasconde l'anteprima fedele); B minimale (poca identità). Elementi di A (busta del laboratorio) restano ispirazione possibile.
 
+### P-001 — Nome del prodotto ✅ (chiude Q-02 e Q-05 per ora)
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **nome provvisorio** per prototipo e sviluppo; nome definitivo prima della pubblicazione, dopo le ricerche sui marchi (UE/USA) e la verifica sugli store.
+  - Nome in codice dell'app: **"Rullino (provvisorio)"**. Il repository resta `flashback-camera` (uso interno).
+  - Anche i preset mantengono i nomi descrittivi provvisori (Usa e getta, Dorato, Ritratto, Vivido, Verde, Anni '90). I nomi commerciali si decidono insieme al nome dell'app.
+  - Nota tecnica: l'identificativo del pacchetto Android (`applicationId`) non si può cambiare dopo la prima pubblicazione su Play Store, quindi va fissato insieme al nome definitivo.
+- **Motivo:** "Flashback" coincide con un prodotto commerciale dello stesso settore (Flashback One35 e la sua app). Il nome compare in pochi punti del codice, quindi cambiarlo dopo costa poco.
+
 ## In discussione
 
-Nessuna. Prossima questione: Q-02 (nome del prodotto).
+### M-P4 — Piano del prototipo (Fase 4)
+- **Stato:** IN ATTESA DI APPROVAZIONE. Proposta in `docs/PROTOTYPE_PLAN.md`.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -187,12 +196,14 @@ Nessuna. Prossima questione: Q-02 (nome del prodotto).
 
 | ID | Questione | Quando |
 |----|-----------|--------|
-| Q-02 | **Nome del prodotto.** "Flashback Camera" collide con il prodotto commerciale Flashback (joinflashback.co, fotocamera One35 + app Android/iOS). Serve un nome diverso? | Prima di qualunque pubblicazione |
-| Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
+| Q-11 | Nome definitivo dell'app e dei preset (ricerca marchi UE/USA, verifica store) | Prima della pubblicazione |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **P-001 approvata** (nome provvisorio). Q-02 e Q-05 confluite in Q-11. Fine della Fase 3 per le decisioni necessarie al prototipo; restano aperti impostazioni di dettaglio e monetizzazione (non bloccanti). Proposto il piano della Fase 4 (`docs/PROTOTYPE_PLAN.md`).
+- 2026-12-18: verificato che l'ambiente cloud blocca `dl.google.com` (Android SDK); da risolvere prima della Fase 4.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 
