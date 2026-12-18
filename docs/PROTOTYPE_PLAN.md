@@ -151,3 +151,25 @@ Orientamento confermato dal PO sul Galaxy S25 con la 0.2.1. Preset giudicati bel
 - alone (halation/bloom): richiede un passaggio di sfocatura ampia; da valutare con P4.3;
 - flash;
 - scatto.
+
+### P4.3 — Scatto con lo stesso shader (PROPOSTA, in attesa di approvazione)
+
+1. **Cattura**
+   - `ImageCapture` in modalità qualità massima, nello stesso `UseCaseGroup` con `ViewPort` del mirino: stesso ritaglio del sensore, quindi stessa inquadratura.
+   - Allo scatto si bloccano esposizione e bilanciamento del bianco (AE/AWB).
+2. **Sviluppo dello scatto**
+   - Foto a piena risoluzione elaborata fuori schermo dallo **stesso shader** (`FRAGMENT_2D`), con grana fissa per foto.
+   - Nessun limite di qualità dovuto al mirino.
+3. **Ancoraggio cromatico (versione base, D-001)**
+   - Allo scatto si salva un fotogramma ridotto del mirino, *prima* dell'effetto.
+   - Si stima una trasformazione globale (matrice colore + esposizione) che porta la foto sui colori del mirino e la si applica prima dell'effetto.
+   - Si disattiva col flash (non ancora presente).
+4. **Data in sovrimpressione** (Anni '90): disegnata con le stesse proporzioni relative nel mirino e nella foto.
+5. **Salvataggio**
+   - JPEG finale nella galleria (album dell'app) con EXIF: data, preset, app.
+   - Originale non elaborato nello spazio privato dell'app (F-007).
+   - **Provvisorio:** in P4.3 le foto vanno subito in galleria, per poter verificare la coerenza. L'attesa dello sviluppo (F-005) arriva con il rullino in P4.4.
+6. **Verifica della coerenza**
+   - Schermata di debug "mirino vs foto" che affianca il fotogramma del mirino (con effetto) e la foto finale ridotta.
+   - La schermata mostra lo scarto misurato: ΔE2000 medio, luminanza, inquadratura.
+   - Obiettivi proposti: ΔE ≤ 2, luminanza ≤ 1/6 di stop, inquadratura ≥ 98%.
