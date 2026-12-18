@@ -144,9 +144,20 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Costo:** ~3–5 MB in più per foto (~100 MB per rullino da 27), gestibile con l'impostazione di pulizia.
 - **Alternative scartate:** solo foto finali (niente confronto né ri-sviluppo); tutto in galleria (doppioni).
 
+### F-008 — Flash ✅ (chiude Q-06)
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **flash combinato.**
+  - **LED reale** quando serve; per la fotocamera frontale, flash con lo schermo (supportato da CameraX).
+  - Sulle foto con flash si applica uno **strato "flash da usa e getta"**: punto caldo sul soggetto, caduta dello sfondo, contrasto di temperatura flash/ambiente.
+  - Separazione soggetto/sfondo tramite **segmentazione della persona** (proposta: ML Kit Selfie Segmentation; termini d'uso da verificare prima dell'adozione, D-002).
+  - Con il flash attivo, il mirino mostra un'**anteprima approssimata** dello strato flash.
+  - **Ancoraggio cromatico disattivato** sugli scatti con flash (D-001).
+- **Costo:** ~1–1,5 settimane-persona; il realismo va verificato con le immagini della Fase 5.
+- **Alternative scartate:** solo flash reale (risultato debole e dipendente dal telefono, nessuna anteprima); solo flash simulato (non crea luce al buio, rischio di effetto finto).
+
 ## In discussione
 
-Nessuna. Prossima questione: Q-06 → F-008 (flash).
+Nessuna. Prossima questione: F-009 (direzione UI/UX).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -168,11 +179,12 @@ Nessuna. Prossima questione: Q-06 → F-008 (flash).
 |----|-----------|--------|
 | Q-02 | **Nome del prodotto.** "Flashback Camera" collide con il prodotto commerciale Flashback (joinflashback.co, fotocamera One35 + app Android/iOS). Serve un nome diverso? | Prima di qualunque pubblicazione |
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
-| Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-008 approvata** (flash combinato). Q-06 risolta.
 
 - 2026-12-18: **F-007 approvata** (foto finali in galleria, originali privati).
 
