@@ -155,12 +155,19 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Costo:** ~1–1,5 settimane-persona; il realismo va verificato con le immagini della Fase 5.
 - **Alternative scartate:** solo flash reale (risultato debole e dipendente dal telefono, nessuna anteprima); solo flash simulato (non crea luce al buio, rischio di effetto finto).
 
+### F-009 — Direzione visiva dell'interfaccia ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
+- **Decisione:** **C — Analogico tattile.**
+  - Mirino grande (quasi a tutto schermo) con angoli da inquadratura.
+  - Contatore meccanico a cifre; scheda del rullino caricato con la sua bobina; otturatore ben riconoscibile; gesto opzionale di avanzamento.
+  - Rullino come provino a contatto (perforazioni, numeri di fotogramma) e stato "in laboratorio" con tempo rimanente.
+  - Suono e vibrazione dell'otturatore.
+  - Palette e caratteri retrò ma propri, lontani dal giallo e rosso di Kodak (rischio di imitare l'identità visiva di un marchio). Quelli dei mockup sono provvisori.
+- **Alternative scartate:** A scheuomorfica (il mirino piccolo nasconde l'anteprima fedele); B minimale (poca identità). Elementi di A (busta del laboratorio) restano ispirazione possibile.
+
 ## In discussione
 
-### F-009 — Direzione visiva dell'interfaccia
-- **Stato:** IN ATTESA DI DECISIONE. Il PO ha chiesto di vedere prima dei mockup.
-- **Alternative:** A scheuomorfica (mirino piccolo, stile Gudak); B minimale moderna (stile VSCO); **C analogico tattile** ← raccomandata (mirino grande + contatore meccanico, rullini illustrati, laboratorio animato).
-- **Mockup statici** (fotocamera + rullino per ciascuna direzione): canvas di design privato del PO; sorgenti in `docs/mockups/ui_directions/`. Sono illustrazioni, non l'app.
+Nessuna. Prossima questione: Q-02 (nome del prodotto).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -186,6 +193,8 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 
 - 2026-12-18: creati i mockup delle tre direzioni UI per F-009.
 
