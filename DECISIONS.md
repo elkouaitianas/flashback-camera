@@ -100,9 +100,18 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Rimandati:** bianco e nero; slider "età / pellicola scaduta" valido per tutti i preset.
 - **Alternativa scartata:** quattro preset (avrebbe lasciato fuori Ultramax e Anni '90).
 
+### F-004 — Controlli della fotocamera ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **essenziali + extra discreti.**
+  - **Essenziali (visibili):** pulsante di scatto; flash (auto/acceso/spento); fotocamera frontale/posteriore; zoom; tocco per mettere a fuoco.
+  - **Extra (gesti o menu compatto):** compensazione dell'esposizione (scorrere su/giù sul mirino); blocco di esposizione e messa a fuoco (pressione prolungata); autoscatto 3 s / 10 s.
+  - **Automatismi invisibili:** leggera sottoesposizione per proteggere le alte luci; blocco AE/AWB allo scatto (richiesto dall'ancoraggio, D-001).
+- **Alternative scartate:** solo essenziali (mancano controlli usati spesso); controlli manuali ISO/tempo/WB (contro l'identità del prodotto; eventualmente con il RAW, dopo l'MVP).
+- **Aperto:** comportamento dello zoom → Q-10.
+
 ## In discussione
 
-Nessuna. Prossima questione: F-004 (controlli della fotocamera).
+Nessuna. Prossima questione: F-005 (regole dello stile "Usa e getta").
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -126,9 +135,12 @@ Nessuna. Prossima questione: F-004 (controlli della fotocamera).
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
+| Q-10 | Zoom: obiettivo fisso come una vera usa e getta (proposta: principale + eventuale grandangolo, niente zoom digitale continuo) oppure zoom libero | Fase 3 |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-004 approvata** (controlli essenziali + extra discreti). Il comportamento dello zoom resta aperto (Q-10).
 
 - 2026-12-18: **F-003 approvata** (sei preset).
 
