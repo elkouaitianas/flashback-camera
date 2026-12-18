@@ -36,6 +36,7 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
     // Camera stream state (written on the main thread, read on the GL thread).
     @Volatile private var bufferSize: Size? = null
     @Volatile private var rotationDegrees: Int = 0
+    @Volatile private var samplerRotationDegrees: Int = 0
 
     // Main-thread state.
     private var surfaceTexture: SurfaceTexture? = null
@@ -73,10 +74,24 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
         bufferSize = res
         request.setTransformationInfoListener(mainExecutor) { info ->
             rotationDegrees = info.rotationDegrees
+            samplerRotationDegrees = if (info.hasCameraTransform()) {
+                // The SurfaceTexture matrix already turns the buffer to the natural orientation;
+                // only the display rotation remains (back camera: -degrees). See FrameGeometry.
+                (360 - displayRotationDegrees()) % 360
+            } else {
+                info.rotationDegrees
+            }
             requestRender()
         }
         val surface = Surface(st)
         request.provideSurface(surface, mainExecutor) { surface.release() }
+    }
+
+    private fun displayRotationDegrees(): Int = when (display?.rotation) {
+        Surface.ROTATION_90 -> 90
+        Surface.ROTATION_180 -> 180
+        Surface.ROTATION_270 -> 270
+        else -> 0
     }
 
     /** Called on the main thread when the GL thread has (re)created the camera texture. */
@@ -123,7 +138,9 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
             val size = bufferSize ?: return
             texture.updateTexImage()
             texture.getTransformMatrix(stMatrix)
-            val geometry = FrameGeometry(size.width, size.height, rotationDegrees, viewW, viewH)
+            val geometry = FrameGeometry(
+                size.width, size.height, rotationDegrees, viewW, viewH, samplerRotationDegrees,
+            )
             renderer?.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame++)
         }
     }

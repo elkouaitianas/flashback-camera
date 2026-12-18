@@ -137,7 +137,10 @@ Anteprima su carta di prova sintetica (sinistra originale, destra effetto v0): `
 - **Lint:** nessun errore.
 - **Foglio di confronto** sulla carta sintetica: `docs/prototype/p4.2_presets_chart.png`.
 
+**Correzione 0.2.1:** l'immagine nel mirino era ruotata di 90° (doppia rotazione: la matrice della SurfaceTexture contiene già l'orientamento del sensore). Dettagli in DECISIONS.md.
+
 **Non verificato (serve il telefono):**
+- orientamento dopo la correzione;
 - fluidità con i nuovi effetti (fino a 21 letture di texture per pixel con aberrazione e morbidezza attive);
 - resa dei preset su scene reali.
 

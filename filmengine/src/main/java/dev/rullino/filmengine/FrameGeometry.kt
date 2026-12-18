@@ -6,20 +6,30 @@ package dev.rullino.filmengine
  * Coordinate spaces, all in [0,1]² with the origin bottom-left (GL convention):
  * - view: the on-screen viewfinder rectangle;
  * - image: the upright photo (what the user will get);
- * - buffer: the camera buffer as delivered, before rotation (then SurfaceTexture's matrix applies).
+ * - buffer: the texture coordinates the shader samples, before the SurfaceTexture matrix.
  *
  * Effects are computed in image space so they match the photo regardless of screen size.
+ *
+ * Two rotations are kept apart:
+ * - [rotationDegrees], the total clockwise turn from the camera buffer to the upright photo
+ *   (CameraX `rotationDegrees`). It decides the photo's aspect ratio.
+ * - [samplerRotationDegrees], the part the shader must still apply. When the stream carries the
+ *   camera transform (CameraX `hasCameraTransform()`), the SurfaceTexture matrix already turns
+ *   the buffer to the device's natural orientation, so only the display rotation remains.
+ *   Verified in androidx `PreviewTransformation.getRemainingRotationDegrees()`.
  */
 class FrameGeometry(
     bufferWidth: Int,
     bufferHeight: Int,
-    /** Clockwise rotation that makes the buffer upright (CameraX `rotationDegrees`). */
     val rotationDegrees: Int,
     viewWidth: Int,
     viewHeight: Int,
+    val samplerRotationDegrees: Int = rotationDegrees,
 ) {
     init {
-        require(rotationDegrees in setOf(0, 90, 180, 270)) { "rotation $rotationDegrees" }
+        val valid = setOf(0, 90, 180, 270)
+        require(rotationDegrees in valid) { "rotation $rotationDegrees" }
+        require(samplerRotationDegrees in valid) { "sampler rotation $samplerRotationDegrees" }
         require(bufferWidth > 0 && bufferHeight > 0 && viewWidth > 0 && viewHeight > 0)
     }
 
@@ -43,10 +53,10 @@ class FrameGeometry(
     }
 
     /**
-     * Column-major 3×3 matrix: image → buffer. The buffer turned clockwise by [rotationDegrees]
-     * is upright, so here we turn the image counter-clockwise by the same angle.
+     * Column-major 3×3 matrix: image → buffer. The sampled texture turned clockwise by
+     * [samplerRotationDegrees] is upright, so here we turn the image counter-clockwise by it.
      */
-    val imageToBuffer: FloatArray = when (rotationDegrees) {
+    val imageToBuffer: FloatArray = when (samplerRotationDegrees) {
         0 -> floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
         // (x, y) -> (1 - y, x)
         90 -> floatArrayOf(0f, 1f, 0f, -1f, 0f, 0f, 1f, 0f, 1f)

@@ -21,6 +21,15 @@ class FrameGeometryTest {
         assertPoint(0.5f, 0.5f, FrameGeometry.transform(g.imageToBuffer, 0.5f, 0.5f))
     }
 
+    @Test fun streamWithCameraTransformNeedsNoExtraTurnInPortrait() {
+        // Back camera, portrait UI: SurfaceTexture already turns the buffer upright.
+        // Total rotation 90 (photo is 3:4 portrait), nothing left for the shader.
+        val g = FrameGeometry(1440, 1080, 90, 1080, 1440, samplerRotationDegrees = 0)
+        assertEquals(0.75f, g.imageAspect, 1e-6f)
+        assertPoint(0.5f, 1f, FrameGeometry.transform(g.imageToBuffer, 0.5f, 1f))
+        assertPoint(0.2f, 0.3f, FrameGeometry.transform(g.imageToBuffer, 0.2f, 0.3f))
+    }
+
     @Test fun rotationsAreInverseConsistent() {
         // Rotating image→buffer for r and then for (360 - r) gives back the point.
         for (r in listOf(0, 90, 180, 270)) {
