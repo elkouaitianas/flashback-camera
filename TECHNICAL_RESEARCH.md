@@ -368,6 +368,8 @@ Il prototipo installabile della Fase 4 (camera reale + 1–2 effetti reali + UI 
 
 ## 10. Architettura consigliata
 
+> ✅ **Approvata** il 2026-12-18 (D-001…D-005 in `DECISIONS.md`): stack confermato; RAW rimandato dopo l'MVP; look ibrido shader + LUT.
+
 **Kotlin + Jetpack Compose (UI) + CameraX 1.7 (+ Camera2Interop) + renderer OpenGL ES 3 proprio, con Architettura B "doppio percorso, stesso shader"**, progettata per estendersi al RAW (D).
 
 Moduli proposti, da confermare dopo l'approvazione:

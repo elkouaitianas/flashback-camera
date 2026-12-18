@@ -14,7 +14,7 @@
   - **Stack implicato:** Kotlin, CameraX 1.7 (+ Camera2Interop), OpenGL ES 3.
 - **Motivazione:** è l'unica opzione che rispetta sia la qualità della foto (P2) sia la coerenza preview/foto (P1) con una complessità sostenibile. Dettagli: `TECHNICAL_RESEARCH.md` §4 e `docs/research/consistency_deep_dive.md`.
 - **Da verificare nello spike sul dispositivo:** soglie di coerenza **proposte** (ΔE2000 medio ≤ 2, luminanza ≤ 1/6 stop, inquadratura ≥ 98%). Verranno confermate o riviste con i dati misurati.
-- **Non incluso in questa decisione:** UI in Jetpack Compose (raccomandata, da confermare), rappresentazione del look (Q-03), percorso RAW nell'MVP (Q-04).
+- **Non incluso in questa decisione:** rappresentazione del look (Q-03), percorso RAW nell'MVP (Q-04).
 
 ### D-002 — Licenza del codice dell'app ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18.
@@ -48,9 +48,19 @@
 - **Motivazione:** il RAW non è disponibile su molti telefoni per le app di terze parti. Richiede uno sviluppo del RAW proprio (+3–5 settimane-persona) e peggiora le scene notturne senza fusione multi-frame. Il mirino resta comunque sul flusso video.
 - **Alternative scartate:** RAW nell'MVP come opzione "pro" (allunga l'MVP e raddoppia la pipeline da tarare); solo RAW (escluderebbe molti dispositivi).
 
+### D-005 — Framework dell'interfaccia ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **Jetpack Compose** per tutta la UI. Il mirino OpenGL è integrato tramite una superficie dedicata (`SurfaceView` / `AndroidExternalSurface`), con i componenti `camera-compose` di CameraX dove utili (gesti di zoom e messa a fuoco).
+- **Motivazione:** standard attuale per le nuove app Android, componenti camera stabili in CameraX 1.7, animazioni semplici (contatore, rullino, sviluppo). La UI è indipendente dal motore fotografico.
+- **Alternativa scartata:** View XML (legacy, più verboso, animazioni più laboriose).
+
+## Stack tecnologico approvato (riepilogo D-001…D-005)
+
+Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (renderer proprio, stesso shader per mirino e foto, ancoraggio cromatico) · look ibrido shader + LUT 3D generate da noi · codice proprietario, clean-room · RAW dopo l'MVP.
+
 ## In discussione
 
-Nessuna. Prossima questione da discutere: D-005 (framework UI).
+Nessuna. **Discussione tecnologica di base conclusa.** Si passa alla Fase 3 (funzionalità), a partire da F-001 (modello d'esperienza).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -77,6 +87,8 @@ Nessuna. Prossima questione da discutere: D-005 (framework UI).
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **D-005 approvata** (Jetpack Compose). Fine della discussione tecnologica di base (Fase 2); inizio della Fase 3.
 
 - 2026-12-18: **D-004 approvata** (RAW dopo l'MVP, ingresso astratto nel motore). Q-04 risolta.
 
