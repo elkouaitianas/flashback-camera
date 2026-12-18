@@ -60,7 +60,17 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 ## In discussione
 
-Nessuna. **Discussione tecnologica di base conclusa.** Si passa alla Fase 3 (funzionalità), a partire da F-001 (modello d'esperienza).
+### F-001 — Modello d'esperienza
+- **Stato:** IN ATTESA DI DECISIONE.
+- **Alternative:**
+  - A: fotocamera libera con look analogici;
+  - B: usa e getta puro (rullino fisso, sviluppo dopo il rullino o dopo un'attesa);
+  - **C: rullino flessibile** ← raccomandata (metafora del rullino con contatore e sviluppo; vincoli regolabili).
+- **Approfondimento (richiesto dal PO):** `docs/research/research_competitors.md`. Le prove sono a livello di snippet, quindi da trattare come indicative.
+  - Il modello A è affollatissimo su Android (Huji ~46 M, Kuji ~33 M installazioni, stime).
+  - Le app usa e getta curate (Dispo, Lapse, Hipstamatic) sono solo iOS.
+  - Il mercato converge su C: Flashback One35 ha due modalità (film o immediata), NOMO PRO disattiva l'attesa, Patchy e WorthWait offrono uno sviluppo saltabile.
+  - Hanno fallito: social + attesa senza retention (Dispo, Lapse), attese molto lunghe (Gudak, 3 giorni), abbonamenti settimanali aggressivi (Dazz), app instabili che tradiscono il concept.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -87,6 +97,8 @@ Nessuna. **Discussione tecnologica di base conclusa.** Si passa alla Fase 3 (fun
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: il PO ha chiesto di approfondire le **app concorrenti** prima di decidere F-001. Aggiunto `docs/research/research_competitors.md`.
 
 - 2026-12-18: **D-005 approvata** (Jetpack Compose). Fine della discussione tecnologica di base (Fase 2); inizio della Fase 3.
 
