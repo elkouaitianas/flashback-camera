@@ -193,7 +193,14 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Provvisorio approvato:** in P4.3 le foto vanno subito in galleria; l'attesa dello sviluppo (F-005) arriva in P4.4.
 
 ## In discussione
-- (nessuna decisione in discussione)
+
+### F-010 — Preset ispirato alla resa delle foto "Flashback" viste su Instagram — IN DISCUSSIONE
+- **Richiesta del PO:** un filtro che renda le foto come quelle della fotocamera Flashback (One35 V2).
+- **Vincoli già decisi:**
+  - D-002: niente codice né LUT del loro editor (GPL); si lavora "clean-room", ricostruendo la resa dalle caratteristiche visibili.
+  - P-001 / Q-11: non usare il nome "Flashback" né il loro marchio.
+  - Le foto di Instagram sono di terzi: si usano solo come riferimento visivo, non si salvano nel repository e non servono da dati di taratura.
+- Da decidere: approccio e collocazione (vedi proposta nella conversazione del 2026-12-18).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -238,6 +245,17 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - ancoraggio con diagonale R 1,00 G 0,99 B 1,11 su 2995 campioni;
   - foto 3060×4080, sviluppo in 603 ms.
   - Lo scatto funziona end-to-end; orientamento, ritaglio ed esposizione sono coerenti.
+- 2026-12-18: **altre misure P4.3** (S25):
+
+  | Scena | Preset | ΔE2000 | Senza ancoraggio | Luminanza (stop) | Inquadratura | Sviluppo |
+  |---|---|---|---|---|---|---|
+  | Interno, luce fluorescente | Ritratto | 2,27 ✗ | 4,30 | −0,00 | 100% | 603 ms |
+  | Stanza, poca luce | Dorato | 1,95 ✓ | 2,27 | −0,07 | 98,96% | 860 ms |
+  | Ritratto, luce mista | Anni '90 | 1,78 ✓ | 2,34 | −0,00 | 98,96% | 690 ms |
+
+  - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
+  - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-18: il PO ha condiviso foto pubbliche (Instagram, di terzi) scattate con la fotocamera commerciale "Flashback" e chiede un filtro con quella resa. Aperta la discussione **F-010** (vedi "In discussione").
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 
