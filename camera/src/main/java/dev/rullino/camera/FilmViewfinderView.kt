@@ -11,10 +11,15 @@ import android.view.Surface
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
 import androidx.core.content.ContextCompat
+import android.graphics.Bitmap
+import dev.rullino.filmengine.Bitmaps
 import dev.rullino.filmengine.FilmLook
 import dev.rullino.filmengine.FilmPresets
 import dev.rullino.filmengine.FilmRenderer
 import dev.rullino.filmengine.FrameGeometry
+import dev.rullino.filmengine.PhotoProcessor
+import dev.rullino.filmengine.RenderTarget
+import kotlin.math.roundToInt
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
@@ -25,6 +30,9 @@ import javax.microedition.khronos.opengles.GL10
  * The host must forward lifecycle calls to [onResume] / [onPause].
  */
 class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
+
+    /** The viewfinder at the shutter: [reference] without effect (for anchoring), [seen] as shown. */
+    class Snapshot(val reference: Bitmap, val seen: Bitmap)
 
     /** Set by the host; read on the GL thread every frame. */
     @Volatile var look: FilmLook = FilmPresets.UsaEGetta.look
@@ -58,10 +66,20 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
         preview.setSurfaceProvider(mainExecutor, surfaceProvider)
     }
 
+    private val glRenderer = GlRenderer()
+
+    /** Grabs the current frame on the GL thread; [callback] runs on the main thread (null if not ready). */
+    fun snapshot(callback: (Snapshot?) -> Unit) {
+        queueEvent {
+            val shot = runCatching { glRenderer.snapshot() }.getOrNull()
+            main.post { callback(shot) }
+        }
+    }
+
     init {
         setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
-        setRenderer(GlRenderer())
+        setRenderer(glRenderer)
         renderMode = RENDERMODE_WHEN_DIRTY
     }
 
@@ -143,5 +161,36 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
             )
             renderer?.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame++)
         }
+
+        /** Renders the current camera frame offscreen at stream resolution (GL thread). */
+        fun snapshot(): Snapshot? {
+            val film = renderer ?: return null
+            val size = bufferSize ?: return null
+            val swap = rotationDegrees % 180 != 0
+            val w = if (swap) size.height else size.width
+            val h = if (swap) size.width else size.height
+            val geometry = FrameGeometry(size.width, size.height, rotationDegrees, w, h, samplerRotationDegrees, flipViewY = true)
+            val target = RenderTarget(w, h)
+            try {
+                target.render { film.draw(oesTex, stMatrix, geometry, look, false, frame) }
+                val smallW = PhotoProcessor.SMALL_WIDTH
+                val smallH = (smallW * h.toFloat() / w).roundToInt()
+                val reference = target.readBitmap().let { full ->
+                    Bitmaps.boxDownscale(full, smallW, smallH).also { full.recycle() }
+                }
+                target.render { film.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame) }
+                val seen = target.readBitmap().let { full ->
+                    Bitmaps.boxDownscale(full, SEEN_WIDTH, (SEEN_WIDTH * h.toFloat() / w).roundToInt()).also { full.recycle() }
+                }
+                return Snapshot(reference, seen)
+            } finally {
+                target.release()
+                GLES30.glViewport(0, 0, viewW, viewH)
+            }
+        }
+    }
+
+    private companion object {
+        const val SEEN_WIDTH = 384
     }
 }

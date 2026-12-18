@@ -41,14 +41,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.rullino.camera.FilmViewfinderView
-import dev.rullino.camera.ViewfinderCamera
+import dev.rullino.camera.FilmCamera
+import dev.rullino.filmengine.DateStamp
+import dev.rullino.filmengine.PhotoProcessor
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import dev.rullino.filmengine.FilmPreset
 import dev.rullino.filmengine.FilmPresets
 import dev.rullino.roll.RollState
@@ -68,9 +78,39 @@ fun CameraScreen() {
     var preset by remember { mutableStateOf(FilmPresets.byId(prefs.getString("preset", null))) }
     var effectOn by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    val roll = remember { RollState() }
+    var roll by remember { mutableStateOf(RollState()) }
+    var busy by remember { mutableStateOf(false) }
+    var blink by remember { mutableStateOf(false) }
+    var lastShot by remember { mutableStateOf<ShotResult?>(null) }
+    var showComparison by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val view = remember { FilmViewfinderView(context) }
+    val camera = remember { FilmCamera(context) }
+    val processor = remember { PhotoProcessor() }
     view.look = preset.look
+    DisposableEffect(Unit) { onDispose { processor.release() } }
+
+    fun shoot() {
+        if (busy) return
+        busy = true
+        error = null
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        scope.launch {
+            blink = true
+            try {
+                val shot = takeShot(context, camera, view, processor, preset, effectOn)
+                lastShot = shot
+                roll = if (roll.isFinished) RollState().expose() else roll.expose()
+            } catch (t: Throwable) {
+                error = "Scatto non riuscito: ${t.message ?: t}"
+            } finally {
+                blink = false
+                busy = false
+            }
+        }
+        scope.launch { delay(120); blink = false }
+    }
 
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -81,17 +121,18 @@ fun CameraScreen() {
             }
         }
         owner.lifecycle.addObserver(observer)
-        ViewfinderCamera.bind(context, owner, view) { error = it.message ?: it.toString() }
+        camera.bind(owner, view) { error = it.message ?: it.toString() }
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(Body).safeDrawingPadding().padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.2 · solo mirino · scatto non ancora disponibile",
+            "PROTOTIPO P4.3 · foto subito in galleria (sviluppo in P4.4)",
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -113,9 +154,17 @@ fun CameraScreen() {
                 .background(Color.Black).cornerMarks(Cream),
         ) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
-            if (preset.dateStamp && effectOn) DateStampPreview(Modifier.align(Alignment.BottomEnd))
+            if (preset.dateStamp && effectOn) DateStampPreview()
+            if (blink) Box(Modifier.fillMaxSize().background(Color.Black))
+            if (busy && !blink) {
+                Text(
+                    "SVILUPPO…", color = Cream, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
+                        .background(Body.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(6.dp),
+                )
+            }
             error?.let {
-                Text("Errore fotocamera: $it", color = Cream, modifier = Modifier.align(Alignment.Center).padding(16.dp))
+                Text(it, color = Cream, modifier = Modifier.align(Alignment.Center).background(Body.copy(alpha = 0.8f)).padding(16.dp))
             }
         }
 
@@ -134,14 +183,26 @@ fun CameraScreen() {
                 effectOn = !effectOn
                 view.effectEnabled = effectOn
             }
-            // Shutter: visible but disabled until P4.3.
             Box(
-                Modifier.size(76.dp).clip(CircleShape).background(Panel)
-                    .border(BorderStroke(3.dp, Muted.copy(alpha = 0.5f)), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text("P4.3", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
-            Spacer(Modifier.size(width = 104.dp, height = 1.dp))
+                Modifier.size(76.dp).clip(CircleShape).background(if (busy) Panel else Cream)
+                    .border(BorderStroke(4.dp, if (busy) Muted.copy(alpha = 0.5f) else Accent), CircleShape)
+                    .clickable(enabled = !busy) { shoot() },
+            )
+            Box(Modifier.size(width = 104.dp, height = 76.dp), contentAlignment = Alignment.CenterEnd) {
+                lastShot?.let { shot ->
+                    Image(
+                        shot.photoPreview.asImageBitmap(), "Ultima foto: confronto con il mirino",
+                        Modifier.size(width = 54.dp, height = 72.dp).clip(RoundedCornerShape(4.dp))
+                            .border(2.dp, Cream, RoundedCornerShape(4.dp)).clickable { showComparison = true },
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
         }
+    }
+    // Overlay (keeps the viewfinder and camera alive underneath).
+    val shot = lastShot
+    if (showComparison && shot != null) ComparisonScreen(shot) { showComparison = false }
     }
 }
 
@@ -181,20 +242,31 @@ private fun PresetStrip(selected: FilmPreset, onSelect: (FilmPreset) -> Unit) {
 }
 
 /**
- * Date stamp preview (Anni '90). Approximate: drawn by the UI over the viewfinder. From P4.3 it
- * is rendered into the photo by the film pipeline itself.
+ * Date stamp preview (Anni '90), drawn by the UI with the same proportions [DateStamp] uses on
+ * the photo (fractions of the frame), so position and size match.
  */
 @Composable
-private fun DateStampPreview(modifier: Modifier) {
-    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("''yy  M  d")) }
-    Text(
-        date,
-        modifier = modifier.padding(end = 22.dp, bottom = 18.dp),
-        style = TextStyle(
-            color = Color(0xFFFF9A3C), fontSize = 17.sp, fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold, shadow = Shadow(Color(0xFFFF6A00), blurRadius = 10f),
-        ),
-    )
+private fun DateStampPreview() {
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val text = remember { DateStamp.text() }
+        val h = with(density) { maxHeight.toPx() }
+        val w = with(density) { maxWidth.toPx() }
+        val size = DateStamp.TEXT_SIZE * h
+        Text(
+            text,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = with(density) { (DateStamp.MARGIN_RIGHT * w).toDp() },
+                // Text box bottom ≈ baseline + descent (~0.25 em for monospace).
+                bottom = with(density) { (DateStamp.MARGIN_BOTTOM * h - 0.25f * size).coerceAtLeast(0f).toDp() },
+            ),
+            style = TextStyle(
+                color = Color(DateStamp.COLOR), fontSize = with(density) { size.toSp() },
+                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                shadow = Shadow(Color(DateStamp.GLOW), blurRadius = DateStamp.GLOW_RADIUS * size),
+            ),
+        )
+    }
 }
 
 /** Corner marks of the viewfinder frame (F-009). */

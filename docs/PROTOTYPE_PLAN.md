@@ -173,3 +173,56 @@ Orientamento confermato dal PO sul Galaxy S25 con la 0.2.1. Preset giudicati bel
    - Schermata di debug "mirino vs foto" che affianca il fotogramma del mirino (con effetto) e la foto finale ridotta.
    - La schermata mostra lo scarto misurato: ΔE2000 medio, luminanza, inquadratura.
    - Obiettivi proposti: ΔE ≤ 2, luminanza ≤ 1/6 di stop, inquadratura ≥ 98%.
+
+### P4.3 — Scatto con lo stesso shader: ✅ completata, in attesa di verifica sul Galaxy S25
+
+**Flusso di uno scatto (`app/Shot.kt`)**
+1. **Fotogramma del mirino** (`FilmViewfinderView.snapshot`): l'immagine corrente viene renderizzata fuori schermo alla risoluzione dello stream. Se ne tengono due copie:
+   - una **senza effetto**, ridotta a 96 px di larghezza con filtro a media d'area, per l'ancoraggio;
+   - una **con effetto**, quella che l'utente ha visto, per il confronto.
+2. **Cattura** (`FilmCamera.capture`):
+   - blocco AE/AWB via Camera2Interop;
+   - `ImageCapture` in qualità massima, circa 12 MP (4080×3060, limite scelto per la memoria), nello stesso `UseCaseGroup` con `ViewPort` 3:4 del mirino;
+   - sblocco subito dopo.
+3. **Sviluppo** (`PhotoProcessor`, thread e contesto EGL dedicati):
+   - si decodifica solo il ritaglio del ViewPort (`BitmapRegionDecoder`);
+   - si carica come texture con mipmap;
+   - copia ridotta senza effetto → **ancoraggio** (`ColorAnchor`: matrice 3×3 in luce lineare, minimi quadrati regolarizzati verso l'identità, esclusi i campioni saturi o troppo scuri; ripiega su guadagni per canale o identità se la stima è implausibile);
+   - **render a piena risoluzione con lo stesso shader** (`FRAGMENT_2D`), a strisce di 256 righe, con grana fissa per foto;
+   - data in sovrimpressione (`DateStamp`).
+4. **Metriche** (`ConsistencyMetrics`):
+   - mirino e foto vengono renderizzati in piccolo senza grana;
+   - inquadratura: spostamento migliore, ricerca fino all'8%;
+   - ΔE2000 medio;
+   - luminanza in stop;
+   - si misura anche lo scarto **senza** ancoraggio, per vedere quanto aiuta.
+5. **Salvataggio** (`PhotoStore`):
+   - JPEG 95 in `Pictures/Rullino`, con EXIF copiati dallo scatto (tempi, ISO, diaframma, focale, data) più preset e software;
+   - originale non elaborato in `files/originals/` (privato).
+
+**Interfaccia**
+- Otturatore attivo, con vibrazione e lampo nero.
+- "SVILUPPO…" durante l'elaborazione.
+- Miniatura dell'ultima foto: toccandola si apre **"MIRINO vs FOTO"**, con i due fotogrammi affiancati, le metriche segnate ✓/✗ rispetto agli obiettivi, l'ancoraggio applicato, la risoluzione, il tempo di sviluppo e la posizione del file.
+- La data di Anni '90 nel mirino usa ora le stesse frazioni dell'immagine usate nella foto.
+
+**Verifiche fatte**
+- **27 test unitari**, tra cui:
+  - ΔE2000 confrontato con le coppie di riferimento di Sharma;
+  - ancoraggio che recupera una matrice nota;
+  - rilevamento dello spostamento di inquadratura;
+  - luminanza in stop.
+- **Parità GPU/CPU** anche con una matrice di ancoraggio non simmetrica: ≤ 0,24 LSB, quindi nessuna trasposizione.
+- **Orientamento del percorso foto** (`tools/shader_preview/orientation_check.py`): bitmap in orientamento sensore → foto dritta, identica al pixel per le rotazioni 0/90/180/270.
+- **Build e lint:** nessun errore.
+
+**Non verificato (serve il telefono):**
+- comportamento reale di CameraX sull'S25 (risoluzione scelta, `cropRect`, `rotationDegrees` del JPEG, blocco AE/AWB durante la cattura in qualità massima);
+- tempi di sviluppo e memoria;
+- valori reali delle metriche, in particolare quanto la pipeline foto Samsung differisce dall'anteprima.
+
+**Limiti noti:**
+- La data nel mirino è disegnata dall'interfaccia, quindi la sfumatura del bagliore può differire leggermente dalla foto.
+- Su Android 8–9 la foto resta nella cartella dell'app invece che in galleria (servirebbe il permesso di archiviazione).
+- NR, nitidezza e tonemap non sono ancora allineati via Camera2Interop.
+- Nessun alone (halation) e nessun flash.

@@ -182,6 +182,16 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - Il punto di aggancio per la LUT è già nella pipeline, con intensità 0.
 - **Motivo:** milestone più breve, preset giudicabili subito sul telefono; senza scansioni reali una calibrazione via LUT sarebbe comunque approssimativa.
 
+### M-P4.3 — Scatto con lo stesso shader — ✅ APPROVATA (2026-12-18)
+- **Decisione:** piano P4.3 di `docs/PROTOTYPE_PLAN.md`:
+  - cattura con ViewPort comune e blocco AE/AWB;
+  - foto a piena risoluzione elaborata dallo stesso shader;
+  - ancoraggio cromatico base;
+  - data in sovrimpressione con proporzioni relative;
+  - salvataggio in galleria con EXIF, originale privato;
+  - schermata di confronto mirino/foto con le metriche.
+- **Provvisorio approvato:** in P4.3 le foto vanno subito in galleria; l'attesa dello sviluppo (F-005) arriva in P4.4.
+
 ## In discussione
 - (nessuna decisione in discussione)
 
@@ -220,6 +230,7 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - Correzione: `FrameGeometry` separa la rotazione totale (formato della foto) da quella che resta allo shader (solo la rotazione del display). Aggiunto un test. APK 0.2.1.
 - 2026-12-18: il PO conferma sul Galaxy S25 che con l'APK 0.2.1 **l'immagine nel mirino è dritta**.
 - 2026-12-18: il PO giudica **belli i sei preset** sul Galaxy S25; nessun problema di fluidità segnalato. Richiesta: mirino leggermente più grande. Margini laterali del mirino ridotti da 16 a 4 dp (circa +7% per lato, +15% di area); le altre righe mantengono il margine. APK 0.2.2.
+- 2026-12-18: **P4.3 completata** (scatto con lo stesso shader, ancoraggio base, metriche, salvataggio). Dipendenze aggiunte, entrambe Apache-2.0: `kotlinx-coroutines-android` 1.9.0 (già presente in modo indiretto) e `androidx.exifinterface` 1.4.2. In attesa della verifica sul Galaxy S25 prima di P4.4.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 

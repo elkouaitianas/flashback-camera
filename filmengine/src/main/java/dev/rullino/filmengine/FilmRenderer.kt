@@ -43,6 +43,7 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         look: FilmLook,
         effectEnabled: Boolean,
         seed: Int,
+        anchor: FloatArray = ColorAnchor.IDENTITY,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -60,6 +61,7 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glUniformMatrix4fv(u("uStMatrix"), 1, false, stMatrix, 0)
         GLES30.glUniform1f(u("uImageAspect"), geometry.imageAspect)
         GLES30.glUniform1i(u("uEffect"), if (effectEnabled) 1 else 0)
+        GLES30.glUniformMatrix3fv(u("uAnchor"), 1, false, anchor, 0)
         GLES30.glUniform1f(u("uCa"), look.chromaticAberration)
         GLES30.glUniform1f(u("uSoftness"), look.edgeSoftness)
         GLES30.glUniform1f(u("uVignetteK"), look.vignetteK)

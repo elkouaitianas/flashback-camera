@@ -1,0 +1,97 @@
+package dev.rullino.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import dev.rullino.camera.FilmCamera
+import dev.rullino.camera.FilmViewfinderView
+import dev.rullino.filmengine.ColorAnchor
+import dev.rullino.filmengine.ConsistencyMetrics
+import dev.rullino.filmengine.FilmPreset
+import dev.rullino.filmengine.PhotoProcessor
+import dev.rullino.roll.PhotoStore
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** What the comparison screen shows for the last shot (small images only). */
+class ShotResult(
+    val seen: Bitmap?,
+    val photoPreview: Bitmap,
+    val photoWidth: Int,
+    val photoHeight: Int,
+    val presetName: String,
+    val filmEffect: Boolean,
+    val anchor: ColorAnchor.Result?,
+    val report: ConsistencyMetrics.Report?,
+    val reportWithoutAnchor: ConsistencyMetrics.Report?,
+    val developMillis: Long,
+    val savedAt: String,
+)
+
+private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snapshot? =
+    suspendCancellableCoroutine { cont -> snapshot { cont.resume(it) } }
+
+/**
+ * One shot: viewfinder snapshot → capture (AE/AWB locked) → develop with the film shader
+ * (anchored to the snapshot) → save to the gallery with EXIF, original kept private.
+ */
+suspend fun takeShot(
+    context: Context,
+    camera: FilmCamera,
+    viewfinder: FilmViewfinderView,
+    processor: PhotoProcessor,
+    preset: FilmPreset,
+    filmEffect: Boolean,
+): ShotResult {
+    // The GL thread does not run while paused: never wait more than a second for the snapshot.
+    val snapshot = withTimeoutOrNull(1000) { viewfinder.awaitSnapshot() }
+    val still = camera.capture()
+    val developed = withContext(Dispatchers.Default) {
+        processor.develop(
+            PhotoProcessor.Request(
+                jpeg = still.jpeg,
+                cropRect = still.cropRect,
+                rotationDegrees = still.rotationDegrees,
+                look = preset.look,
+                dateStamp = preset.dateStamp,
+                viewfinderReference = snapshot?.reference,
+                seed = Random.nextInt(1, Int.MAX_VALUE),
+                filmEffect = filmEffect,
+            ),
+        )
+    }
+    val photo = developed.photo
+    return withContext(Dispatchers.IO) {
+        val saved = PhotoStore.save(
+            context, photo, still.jpeg, preset.displayName, preset.iso,
+            appLabel = "Rullino (provvisorio) ${BuildConfigInfo.versionName(context)}",
+        )
+        val previewW = 384
+        // Display only: a filtered scale is enough (and avoids reading 12 MP into the heap).
+        val preview = Bitmap.createScaledBitmap(photo, previewW, (previewW * photo.height.toFloat() / photo.width).roundToInt(), true)
+        val result = ShotResult(
+            seen = snapshot?.seen,
+            photoPreview = preview,
+            photoWidth = photo.width,
+            photoHeight = photo.height,
+            presetName = preset.displayName,
+            filmEffect = filmEffect,
+            anchor = developed.anchor,
+            report = developed.report,
+            reportWithoutAnchor = developed.reportWithoutAnchor,
+            developMillis = developed.developMillis,
+            savedAt = saved.location,
+        )
+        photo.recycle()
+        result
+    }
+}
+
+object BuildConfigInfo {
+    fun versionName(context: Context): String =
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+}

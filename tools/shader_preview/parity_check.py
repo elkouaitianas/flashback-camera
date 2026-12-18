@@ -31,7 +31,7 @@ def main():
 
     worst_all = 0.0
     for p in ref["presets"]:
-        out = np.asarray(render(Image.fromarray(src), p["look"], grain=False)).astype(float)
+        out = np.asarray(render(Image.fromarray(src), p["look"], grain=False, anchor=p.get("anchor"))).astype(float)
         worst = 0.0
         for i, exp in enumerate(p["expected"]):
             cx, ry = i % cols, i // cols
@@ -40,7 +40,7 @@ def main():
             got = out[y0 - 4:y0 + 4, x0 - 4:x0 + 4].reshape(-1, 3).mean(0)
             worst = max(worst, np.abs(got - np.array(exp) * 255).max())
         worst_all = max(worst_all, worst)
-        print(f"{p['name']:<12} max |GPU - CPU| = {worst:.2f} LSB")
+        print(f"{p['name']:<26} max |GPU - CPU| = {worst:.2f} LSB")
     ok = worst_all <= TOLERANCE_LSB
     print("PARITY OK" if ok else f"PARITY FAILED (> {TOLERANCE_LSB} LSB)")
     return 0 if ok else 1

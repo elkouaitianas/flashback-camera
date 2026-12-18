@@ -25,6 +25,8 @@ class FrameGeometry(
     viewWidth: Int,
     viewHeight: Int,
     val samplerRotationDegrees: Int = rotationDegrees,
+    /** Render the image upside down, so `glReadPixels` returns rows top-first (bitmap order). */
+    flipViewY: Boolean = false,
 ) {
     init {
         val valid = setOf(0, 90, 180, 270)
@@ -49,7 +51,11 @@ class FrameGeometry(
         var sx = 1f
         var sy = 1f
         if (viewAspect < imageAspect) sx = viewAspect / imageAspect else sy = imageAspect / viewAspect
-        floatArrayOf(sx, 0f, 0f, 0f, sy, 0f, 0.5f - 0.5f * sx, 0.5f - 0.5f * sy, 1f)
+        if (flipViewY) {
+            floatArrayOf(sx, 0f, 0f, 0f, -sy, 0f, 0.5f - 0.5f * sx, 0.5f + 0.5f * sy, 1f)
+        } else {
+            floatArrayOf(sx, 0f, 0f, 0f, sy, 0f, 0.5f - 0.5f * sx, 0.5f - 0.5f * sy, 1f)
+        }
     }
 
     /**
@@ -67,6 +73,14 @@ class FrameGeometry(
     }
 
     companion object {
+        /** Texture matrix for a bitmap uploaded with GLUtils (row 0 = top): flips v. */
+        val BITMAP_TEXTURE_MATRIX = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, -1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 1f, 0f, 1f,
+        )
+
         /** Applies a column-major 3×3 affine matrix to a point. */
         fun transform(m: FloatArray, x: Float, y: Float): Pair<Float, Float> =
             Pair(m[0] * x + m[3] * y + m[6], m[1] * x + m[4] * y + m[7])

@@ -14,13 +14,17 @@ object FilmColorReference {
 
     /**
      * @param srgb camera pixel, sRGB-encoded, components in [0,1]
+     * @param anchor chromatic anchoring matrix (column-major), identity by default
      * @param r2 squared distance from the image centre, in half-image-height units
      * @return display-encoded output, components in [0,1]
      */
-    fun apply(srgb: FloatArray, r2: Float, look: FilmLook): FloatArray {
+    fun apply(srgb: FloatArray, r2: Float, look: FilmLook, anchor: FloatArray = ColorAnchor.IDENTITY): FloatArray {
         val gain = 2f.pow(look.exposureEv) / (1f + look.vignetteK * r2).pow(2)
         val wb = look.wbGain.toArray()
-        val lin = FloatArray(3) { ToneCurve.srgbToLinear(srgb[it]) * gain * wb[it] }
+        val src = FloatArray(3) { ToneCurve.srgbToLinear(srgb[it]) }
+        // Column-major 3×3, as uploaded to the shader.
+        val anchored = FloatArray(3) { r -> maxOf(anchor[r] * src[0] + anchor[3 + r] * src[1] + anchor[6 + r] * src[2], 0f) }
+        val lin = FloatArray(3) { anchored[it] * gain * wb[it] }
         val luma = lin.indices.sumOf { (lin[it] * LUMA[it]).toDouble() }.toFloat()
         for (i in 0..2) lin[i] = maxOf(luma + (lin[i] - luma) * look.saturation, 0f)
 

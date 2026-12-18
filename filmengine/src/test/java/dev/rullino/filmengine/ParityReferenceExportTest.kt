@@ -20,17 +20,22 @@ class ParityReferenceExportTest {
         sb.append("{\n  \"cols\": $cols, \"rows\": $rows, \"aspect\": $aspect,\n")
         sb.append("  \"colours\": [").append(colours.joinToString(",") { arr(it) }).append("],\n")
         sb.append("  \"presets\": [\n")
-        FilmPresets.all.forEachIndexed { pi, p ->
+        // Every preset, plus one case with a non-symmetric anchoring matrix (catches a transposed upload).
+        val anchor = floatArrayOf(1.10f, 0.04f, -0.02f, 0.03f, 0.95f, 0.05f, -0.01f, 0.02f, 0.90f)
+        val cases = FilmPresets.all.map { Triple(it.id, it, ColorAnchor.IDENTITY) } +
+            Triple("usa_e_getta_anchored", FilmPresets.UsaEGetta, anchor)
+        cases.forEachIndexed { pi, (id, p, m) ->
             val out = colours.mapIndexed { i, c ->
                 val x = (i % cols + 0.5f) / cols
                 val y = (i / cols + 0.5f) / rows
                 val qx = (x - 0.5f) * aspect * 2f
                 val qy = (y - 0.5f) * 2f
-                FilmColorReference.apply(c, qx * qx + qy * qy, p.look)
+                FilmColorReference.apply(c, qx * qx + qy * qy, p.look, m)
             }
-            sb.append("    {\"id\": \"${p.id}\", \"name\": \"${p.displayName}\", \"look\": ${lookJson(p.look)},\n")
+            val name = if (m === ColorAnchor.IDENTITY) p.displayName else "${p.displayName} + ancoraggio"
+            sb.append("    {\"id\": \"$id\", \"name\": \"$name\", \"look\": ${lookJson(p.look)}, \"anchor\": ${arr(m)},\n")
             sb.append("     \"expected\": [").append(out.joinToString(",") { arr(it) }).append("]}")
-            sb.append(if (pi < FilmPresets.all.size - 1) ",\n" else "\n")
+            sb.append(if (pi < cases.size - 1) ",\n" else "\n")
         }
         sb.append("  ]\n}\n")
         val f = File("build/parity/reference.json")

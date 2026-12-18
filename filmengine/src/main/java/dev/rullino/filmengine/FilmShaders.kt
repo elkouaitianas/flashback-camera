@@ -39,6 +39,7 @@ uniform mat4 uStMatrix;        // SurfaceTexture.getTransformMatrix (identity fo
 uniform float uImageAspect;    // upright width / height
 
 uniform int uEffect;           // 0 = bypass (original), 1 = film
+uniform mat3 uAnchor;          // chromatic anchoring, linear light (identity in the viewfinder)
 // Optics
 uniform float uCa;
 uniform float uSoftness;
@@ -145,8 +146,8 @@ void main() {
         src = acc;
     }
 
-    // 2. Linearize (camera output is sRGB-encoded), vignette, exposure.
-    vec3 lin = srgbToLinear(src);
+    // 2. Linearize (camera output is sRGB-encoded), anchor to the viewfinder, vignette, exposure.
+    vec3 lin = max(uAnchor * srgbToLinear(src), 0.0);
     lin *= uExposure / pow(1.0 + uVignetteK * r2, 2.0);
 
     // 3. Emulsion: film cast, saturation, characteristic curve per channel.

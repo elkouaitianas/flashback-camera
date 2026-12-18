@@ -12,8 +12,8 @@ android {
         applicationId = "dev.rullino.prototype"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2-p4.2"
+        versionCode = 5
+        versionName = "0.3.0-p4.3"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -34,4 +34,5 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.camerax.lifecycle)
+    implementation(libs.coroutines.android)
 }

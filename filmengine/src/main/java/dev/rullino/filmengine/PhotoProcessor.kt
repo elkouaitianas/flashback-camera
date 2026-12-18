@@ -1,0 +1,154 @@
+package dev.rullino.filmengine
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
+import android.opengl.GLES30
+import android.os.SystemClock
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+
+/**
+ * Develops a captured photo with the same film shader as the viewfinder (D-001, path B):
+ * full resolution, offscreen, on a dedicated thread with its own GL context.
+ *
+ * Steps: decode the sensor crop → small grain-free copy → chromatic anchoring against the
+ * viewfinder frame → full-resolution film render → date stamp → consistency metrics.
+ */
+class PhotoProcessor {
+    private val thread = Executors.newSingleThreadExecutor { Thread(it, "photo-gl") }
+    private var gl: OffscreenGl? = null
+    private var renderer: FilmRenderer? = null
+
+    data class Request(
+        val jpeg: ByteArray,
+        /** Crop chosen by the ViewPort, in the coordinates of the decoded JPEG. */
+        val cropRect: Rect,
+        /** Clockwise turn that makes the decoded JPEG upright. */
+        val rotationDegrees: Int,
+        val look: FilmLook,
+        val dateStamp: Boolean,
+        /** Grain-free, effect-free viewfinder frame at the shutter (small, upright), or null. */
+        val viewfinderReference: Bitmap?,
+        val seed: Int,
+        /** false when the user shoots with the effect switched off (ORIGINALE). */
+        val filmEffect: Boolean = true,
+    )
+
+    data class Result(
+        val photo: Bitmap,
+        val anchor: ColorAnchor.Result?,
+        /** Viewfinder vs photo, both grain-free renders of the film look, with anchoring. */
+        val report: ConsistencyMetrics.Report?,
+        /** Same comparison without anchoring (shows what anchoring changes). */
+        val reportWithoutAnchor: ConsistencyMetrics.Report?,
+        val developMillis: Long,
+    )
+
+    /** Blocking: call from a background thread. */
+    fun develop(request: Request): Result = thread.submit<Result> { developOnGlThread(request) }.get()
+
+    fun release() {
+        thread.execute {
+            renderer?.release()
+            gl?.release()
+            renderer = null
+            gl = null
+        }
+        thread.shutdown()
+    }
+
+    private fun developOnGlThread(req: Request): Result {
+        val start = SystemClock.elapsedRealtime()
+        val context = gl ?: OffscreenGl().also { gl = it }
+        val film = renderer ?: FilmRenderer(externalInput = false).also { renderer = it }
+
+        // 1. Decode only the ViewPort crop of the JPEG (no extra full-size copy).
+        @Suppress("DEPRECATION")
+        val decoder = BitmapRegionDecoder.newInstance(req.jpeg, 0, req.jpeg.size, false)
+            ?: error("JPEG decoder unavailable")
+        val full = Rect(0, 0, decoder.width, decoder.height)
+        val crop = if (full.contains(req.cropRect) && !req.cropRect.isEmpty) req.cropRect else full
+        val still = decoder.decodeRegion(crop, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
+        decoder.recycle()
+        val bw = still.width
+        val bh = still.height
+        val swap = req.rotationDegrees % 180 != 0
+        val outW = if (swap) bh else bw
+        val outH = if (swap) bw else bh
+        check(maxOf(outW, outH) <= context.maxTextureSize) { "photo ${outW}x$outH exceeds GPU texture limit" }
+
+        val stillTex = uploadBitmapTexture(still, mipmaps = true)
+        still.recycle()
+        fun geometry(w: Int, h: Int) = FrameGeometry(bw, bh, req.rotationDegrees, w, h, req.rotationDegrees, flipViewY = true)
+        val stMatrix = FrameGeometry.BITMAP_TEXTURE_MATRIX
+
+        // 2. Small effect-free copy of the photo, same size as the viewfinder reference.
+        val ref = req.viewfinderReference
+        val smallW = SMALL_WIDTH
+        val smallH = (SMALL_WIDTH * outH.toFloat() / outW).roundToInt()
+        val comparable = ref != null && ref.width == smallW && ref.height == smallH
+        var stillSmall: Bitmap? = null
+        if (comparable) {
+            stillSmall = renderToBitmap(smallW, smallH) {
+                film.draw(stillTex, stMatrix, geometry(smallW, smallH), req.look, false, req.seed)
+            }
+        }
+
+        // 3. Chromatic anchoring (disabled automatically when not comparable).
+        val anchor = if (comparable) {
+            val w2 = smallW / 2
+            val h2 = smallH / 2
+            ColorAnchor.estimate(
+                Bitmaps.pixels(Bitmaps.boxDownscale(stillSmall!!, w2, h2)),
+                Bitmaps.pixels(Bitmaps.boxDownscale(ref!!, w2, h2)),
+            )
+        } else {
+            null
+        }
+        val matrix = anchor?.matrix ?: ColorAnchor.IDENTITY
+
+        // 4. Full-resolution film render.
+        val target = RenderTarget(outW, outH)
+        target.render(stripeRows = STRIPE_ROWS) {
+            film.draw(stillTex, stMatrix, geometry(outW, outH), req.look, req.filmEffect, req.seed, matrix)
+        }
+        val photo = target.readBitmap()
+        target.release()
+        GLES30.glDeleteTextures(1, intArrayOf(stillTex), 0)
+
+        // 5. Date stamp (same relative proportions as the viewfinder overlay).
+        if (req.dateStamp && req.filmEffect) DateStamp.draw(photo)
+
+        // 6. Consistency metrics on grain-free renders of the film look.
+        var report: ConsistencyMetrics.Report? = null
+        var reportRaw: ConsistencyMetrics.Report? = null
+        if (comparable) {
+            val noGrain = req.look.copy(grainAmount = 0f)
+            fun filmSmall(src: Bitmap, m: FloatArray): IntArray {
+                val tex = uploadBitmapTexture(src, mipmaps = false)
+                val g = FrameGeometry(smallW, smallH, 0, smallW, smallH, 0, flipViewY = true)
+                val out = renderToBitmap(smallW, smallH) { film.draw(tex, stMatrix, g, noGrain, req.filmEffect, req.seed, m) }
+                GLES30.glDeleteTextures(1, intArrayOf(tex), 0)
+                return Bitmaps.pixels(out)
+            }
+            val seen = filmSmall(ref!!, ColorAnchor.IDENTITY)
+            report = ConsistencyMetrics.compare(seen, filmSmall(stillSmall!!, matrix), smallW, smallH)
+            reportRaw = ConsistencyMetrics.compare(seen, filmSmall(stillSmall, ColorAnchor.IDENTITY), smallW, smallH)
+        }
+        return Result(photo, anchor, report, reportRaw, SystemClock.elapsedRealtime() - start)
+    }
+
+    private fun renderToBitmap(w: Int, h: Int, draw: () -> Unit): Bitmap {
+        val t = RenderTarget(w, h)
+        t.render(draw = draw)
+        return t.readBitmap().also { t.release() }
+    }
+
+    companion object {
+        /** Width of the small images used for anchoring and metrics (height follows the aspect). */
+        const val SMALL_WIDTH = 96
+        private const val STRIPE_ROWS = 256
+    }
+}

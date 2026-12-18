@@ -32,7 +32,7 @@ def load_reference():
     return json.loads(REFERENCE.read_text())
 
 
-def render(img, look, effect=True, seed=1, grain=True):
+def render(img, look, effect=True, seed=1, grain=True, anchor=None):
     """Renders a PIL image (the upright photo) through the shader; returns a PIL image."""
     vert, frag = load_shaders()
     ctx = moderngl.create_standalone_context(backend="egl")
@@ -53,7 +53,7 @@ def render(img, look, effect=True, seed=1, grain=True):
         "uVignetteK": look["vignetteK"], "uExposure": 2.0 ** look["exposureEv"],
         "uWbGain": tuple(look["wbGain"]), "uSaturation": look["saturation"],
         "uContrast": look["contrast"], "uPivot": tuple(look["pivot"]), "uLift": tuple(look["blackLift"]),
-        "uWhite": look["white"], "uLut": 1, "uLutSize": 2.0, "uLutAmount": 0.0,
+        "uWhite": look["white"], "uLut": 1, "uAnchor": tuple(anchor) if anchor else ident3, "uLutSize": 2.0, "uLutAmount": 0.0,
         "uShadowTint": tuple(look["shadowTint"]), "uHighlightTint": tuple(look["highlightTint"]),
         "uGrainAmount": look["grainAmount"] if grain else 0.0,
         "uGrainCells": look["grainCellsPerHeight"], "uGrainChroma": look["grainChroma"], "uSeed": seed,

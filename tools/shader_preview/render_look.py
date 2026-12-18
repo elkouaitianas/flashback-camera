@@ -42,7 +42,7 @@ def test_chart(w=1080, h=1440):
 def contact_sheet(src, scale=0.5):
     ref = load_reference()
     tiles = [("Originale", render(src, ref["presets"][0]["look"], effect=False))]
-    tiles += [(p["name"], render(src, p["look"])) for p in ref["presets"]]
+    tiles += [(p["name"], render(src, p["look"])) for p in ref["presets"] if "+" not in p["name"]]
     tw, th = int(src.width * scale), int(src.height * scale)
     gap, label = 12, 36
     sheet = Image.new("RGB", (4 * tw + 5 * gap, 2 * (th + label) + 3 * gap), (28, 28, 30))
