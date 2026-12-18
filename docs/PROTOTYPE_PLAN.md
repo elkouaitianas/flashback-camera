@@ -139,7 +139,7 @@ Anteprima su carta di prova sintetica (sinistra originale, destra effetto v0): `
 
 **Correzione 0.2.1:** l'immagine nel mirino era ruotata di 90° (doppia rotazione: la matrice della SurfaceTexture contiene già l'orientamento del sensore). Dettagli in DECISIONS.md.
 
-Orientamento confermato dal PO sul Galaxy S25 con la 0.2.1.
+Orientamento confermato dal PO sul Galaxy S25 con la 0.2.1. Preset giudicati belli dal PO; nessun problema di fluidità segnalato. Mirino ingrandito nella 0.2.2 (margini laterali 4 dp).
 
 **Non verificato (serve il telefono):**
 - fluidità con i nuovi effetti (fino a 21 letture di texture per pixel con aberrazione e morbidezza attive);

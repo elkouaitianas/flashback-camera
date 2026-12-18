@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -85,18 +86,18 @@ fun CameraScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Body).safeDrawingPadding().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().background(Body).safeDrawingPadding().padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
             "PROTOTIPO P4.2 · solo mirino · scatto non ancora disponibile",
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
         )
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -125,7 +126,7 @@ fun CameraScreen() {
 
         Spacer(Modifier.weight(1f))
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 20.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -170,6 +171,7 @@ private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
 private fun PresetStrip(selected: FilmPreset, onSelect: (FilmPreset) -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(top = 14.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(FilmPresets.all, key = { it.id }) { p ->

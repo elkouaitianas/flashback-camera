@@ -219,6 +219,7 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - Causa (verificata nel sorgente androidx, `PreviewTransformation.getRemainingRotationDegrees()` e `SurfaceRequest.TransformationInfo.hasCameraTransform()`): collegata direttamente alla fotocamera, la matrice della SurfaceTexture ruota già il buffer nell'orientamento naturale del telefono. Lo shader applicava di nuovo `rotationDegrees` e ruotava due volte.
   - Correzione: `FrameGeometry` separa la rotazione totale (formato della foto) da quella che resta allo shader (solo la rotazione del display). Aggiunto un test. APK 0.2.1.
 - 2026-12-18: il PO conferma sul Galaxy S25 che con l'APK 0.2.1 **l'immagine nel mirino è dritta**.
+- 2026-12-18: il PO giudica **belli i sei preset** sul Galaxy S25; nessun problema di fluidità segnalato. Richiesta: mirino leggermente più grande. Margini laterali del mirino ridotti da 16 a 4 dp (circa +7% per lato, +15% di area); le altre righe mantengono il margine. APK 0.2.2.
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 
