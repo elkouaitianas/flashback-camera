@@ -107,7 +107,7 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
   - **Extra (gesti o menu compatto):** compensazione dell'esposizione (scorrere su/giù sul mirino); blocco di esposizione e messa a fuoco (pressione prolungata); autoscatto 3 s / 10 s.
   - **Automatismi invisibili:** leggera sottoesposizione per proteggere le alte luci; blocco AE/AWB allo scatto (richiesto dall'ancoraggio, D-001).
 - **Alternative scartate:** solo essenziali (mancano controlli usati spesso); controlli manuali ISO/tempo/WB (contro l'identità del prodotto; eventualmente con il RAW, dopo l'MVP).
-- **Aperto:** comportamento dello zoom → Q-10.
+- **Zoom:** deciso in F-006 (obiettivi fissi).
 
 ### F-005 — Sviluppo nello stile "Usa e getta" ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18.
