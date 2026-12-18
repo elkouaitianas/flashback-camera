@@ -58,7 +58,7 @@
 
 Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (renderer proprio, stesso shader per mirino e foto, ancoraggio cromatico) · look ibrido shader + LUT 3D generate da noi · codice proprietario, clean-room · RAW dopo l'MVP.
 
-## In discussione
+## Approvate — Fase 3 (funzionalità)
 
 ### F-001 — Modello d'esperienza ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18.
