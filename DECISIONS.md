@@ -39,9 +39,18 @@
 - **Alternative scartate:** solo shader parametrico (difficile ottenere spostamenti di tinta credibili); solo LUT (scatola nera poco modulabile, e gli effetti fisici vanno comunque calcolati a parte).
 - **Costo aggiuntivo stimato:** ~1–2 settimane-persona per la catena di generazione delle LUT.
 
+### D-004 — Percorso RAW ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **RAW dopo l'MVP.**
+  - L'MVP sviluppa la foto dal JPEG/YUV di `ImageCapture`, con l'ancoraggio cromatico (D-001).
+  - Il motore (`:filmengine`) viene progettato con un **ingresso astratto** (sorgente immagine + metadati), così il RAW (CameraX `OUTPUT_FORMAT_RAW_JPEG`) si aggiunge in una milestone successiva senza ristrutturazioni.
+  - Lo spike sul dispositivo verifica comunque se il RAW è disponibile sul telefono di test e quanto migliora il risultato.
+- **Motivazione:** il RAW non è disponibile su molti telefoni per le app di terze parti. Richiede uno sviluppo del RAW proprio (+3–5 settimane-persona) e peggiora le scene notturne senza fusione multi-frame. Il mirino resta comunque sul flusso video.
+- **Alternative scartate:** RAW nell'MVP come opzione "pro" (allunga l'MVP e raddoppia la pipeline da tarare); solo RAW (escluderebbe molti dispositivi).
+
 ## In discussione
 
-Nessuna. Prossima questione da discutere: Q-04 (percorso RAW nell'MVP).
+Nessuna. Prossima questione da discutere: D-005 (framework UI).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -62,13 +71,14 @@ Nessuna. Prossima questione da discutere: Q-04 (percorso RAW nell'MVP).
 | ID | Questione | Quando |
 |----|-----------|--------|
 | Q-02 | **Nome del prodotto.** "Flashback Camera" collide con il prodotto commerciale Flashback (joinflashback.co, fotocamera One35 + app Android/iOS). Serve un nome diverso? | Prima di qualunque pubblicazione |
-| Q-04 | Percorso RAW: incluso nell'MVP o in una milestone successiva? | Dopo D-001 |
 | Q-05 | Strategia di naming dei preset (evocativi, codici, descrittivi) | Fase 3 |
 | Q-06 | Flash reale, simulato o combinato | Fase 3 |
 | Q-07 | Dispositivi di test disponibili (modello del tuo smartphone) | Prima dello spike |
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **D-004 approvata** (RAW dopo l'MVP, ingresso astratto nel motore). Q-04 risolta.
 
 - 2026-12-18: **D-003 approvata** (look ibrido shader + LUT generate da noi). Q-03 risolta.
 
