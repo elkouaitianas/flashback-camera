@@ -109,9 +109,19 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Alternative scartate:** solo essenziali (mancano controlli usati spesso); controlli manuali ISO/tempo/WB (contro l'identità del prodotto; eventualmente con il RAW, dopo l'MVP).
 - **Aperto:** comportamento dello zoom → Q-10.
 
+### F-005 — Sviluppo nello stile "Usa e getta" ✅
+- **Stato:** APPROVATA dal product owner il 2026-12-18.
+- **Decisione:** **sviluppo a fine rullino.**
+  - Le foto si sbloccano quando il rullino è finito.
+  - Il pulsante **"Sviluppa ora"** chiude il rullino in anticipo.
+  - Dopo la chiusura c'è un tempo "in laboratorio" con animazione: default 1 ora, regolabile tra immediato, 1 ora e 24 ore.
+  - Nello stile "Libero" le foto sono immediate.
+- **Implicazione tecnica:** l'elaborazione ad alta risoluzione può avvenire in background subito dopo lo scatto, con le foto nascoste fino allo sviluppo. L'attesa "narrativa" assorbe quindi i tempi di elaborazione (D-001). Serve una notifica locale a sviluppo pronto.
+- **Alternative scartate:** ogni foto con la propria attesa (si perde il senso del rullino); orario fisso stile Dispo (rigido, aggirato con annunci e abbonamenti).
+
 ## In discussione
 
-Nessuna. Prossima questione: F-005 (regole dello stile "Usa e getta").
+Nessuna. Prossima questione: F-006 (regole di dettaglio dello stile "Usa e getta" + zoom, Q-10).
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -139,6 +149,8 @@ Nessuna. Prossima questione: F-005 (regole dello stile "Usa e getta").
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: **F-005 approvata** (sviluppo a fine rullino, "Sviluppa ora", laboratorio 1 h regolabile).
 
 - 2026-12-18: **F-004 approvata** (controlli essenziali + extra discreti). Il comportamento dello zoom resta aperto (Q-10).
 
