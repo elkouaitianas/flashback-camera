@@ -207,6 +207,7 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - 2026-12-18: verificato che l'ambiente cloud blocca `dl.google.com` (Android SDK); da risolvere prima della Fase 4.
 - 2026-12-18: **M-P4 approvata.** `dl.google.com` aggiunto all'ambiente cloud (approvato dal PO). Inizio milestone P4.1.
 - 2026-12-18: **P4.1 completata** (vedi `docs/PROTOTYPE_PLAN.md`, "Stato delle milestone"). Primo APK di debug consegnato. In attesa della verifica sul telefono prima di P4.2.
+- 2026-12-18: il PO ha installato l'APK P4.1: **il mirino funziona** (orientamento corretto). Modello del telefono ancora da indicare (Q-07).
 
 - 2026-12-18: **F-009 approvata** (direzione visiva analogico tattile).
 

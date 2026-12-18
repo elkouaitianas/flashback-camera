@@ -56,7 +56,7 @@ Nell'app ogni funzione simulata o incompleta sarà **segnalata esplicitamente**,
 
 ## Stato delle milestone
 
-### P4.1 — Scheletro + mirino con effetto: ✅ completata, in attesa di verifica su telefono
+### P4.1 — Scheletro + mirino con effetto: ✅ completata e verificata dal PO sul telefono (2026-12-18)
 
 **Toolchain:**
 - AGP 8.13.2, Gradle 8.14.3 (wrapper), Kotlin 2.3.21
