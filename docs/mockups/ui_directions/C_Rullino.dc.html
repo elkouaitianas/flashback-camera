@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>C · Rullino analogico tattile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2EBDD}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #1C1A17; font-family: Archivo, sans-serif; color: #F2EBDD; padding: 50px 14px 24px; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: center; gap: 10px">
+    <a href="C_Fotocamera.dc.html" aria-label="Torna alla fotocamera" style="display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 22px; background: #2A2722">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 800">Rullino</h1>
+  </div>
+
+  <div style="border-radius: 16px; background: #2A2722; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div aria-hidden="true" style="width: 30px; height: 40px; border-radius: 5px; background: linear-gradient(90deg, #8A3E1E 0%, #E8834A 45%, #8A3E1E 100%); box-shadow: inset 0 4px 0 #2A2722, inset 0 -4px 0 #2A2722"></div>
+      <div style="display: flex; flex-direction: column; flex-grow: 1">
+        <span style="font-size: 16px; font-weight: 800">Usa e getta 800 · in laboratorio</span>
+        <span style="font-size: 13px; color: #B8AE9C">27 pose · pronto tra 42 min</span>
+      </div>
+    </div>
+    <div role="img" aria-label="Sviluppo al 30 per cento" style="height: 8px; border-radius: 4px; background: #3A352D">
+      <div style="width: 30%; height: 8px; border-radius: 4px; background: #E8834A"></div>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: baseline">
+    <span style="font-size: 16px; font-weight: 800">Dorato 200 · 16 dic</span>
+    <span style="font-size: 13px; color: #B8AE9C">Provino a contatto</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{strips}}" as="s" hint-placeholder-count="3">
+      <div style="background: #0D0C0A; border-radius: 4px; padding: 0 6px; display: flex; flex-direction: column">
+        <div aria-hidden="true" style="height: 14px; background: repeating-linear-gradient(90deg, transparent 0px, transparent 7px, #3A352D 7px, #3A352D 15px); background-size: 100% 6px; background-position: 0 4px; background-repeat: repeat-x"></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{s.frames}}" as="f" hint-placeholder-count="3">
+            <div style="aspect-ratio: 3 / 2; background: {{f.bg}}"></div>
+          </sc-for>
+        </div>
+        <div style="height: 22px; display: flex; justify-content: space-around; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #E8834A">
+          <sc-for list="{{s.frames}}" as="f" hint-placeholder-count="3"><span>{{f.n}}</span></sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <span style="font-size: 13px; color: #B8AE9C; text-align: center; margin-top: auto">Tocca un fotogramma per vederlo · tieni premuto per l'originale</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const bgs = [
+      'linear-gradient(160deg, #E9B27A 0%, #F3D9A8 55%, #7F8A58 56%, #5E6B43 100%)',
+      'radial-gradient(circle at 50% 40%, #F7E3C6 0%, #D9A37A 30%, #6B3F2E 75%, #2E1E18 100%)',
+      'linear-gradient(180deg, #9CC3D8 0%, #CFE3EA 50%, #D8C08E 51%, #B89A62 100%)',
+      'linear-gradient(200deg, #3A2A40 0%, #B5655A 60%, #F0B27A 100%)',
+      'radial-gradient(circle at 40% 45%, #FFF3DC 0%, #E7B98E 25%, #3A2B24 70%, #120D0B 100%)',
+      'linear-gradient(170deg, #C9D6C0 0%, #8FA77E 50%, #4F6440 100%)'
+    ];
+    const strips = [];
+    for (let r = 0; r < 3; r++) {
+      const frames = [];
+      for (let c = 0; c < 3; c++) {
+        const i = r * 3 + c;
+        frames.push({ bg: bgs[(i * 5 + 1) % 6], n: (i + 1) + 'A' });
+      }
+      strips.push({ frames });
+    }
+    return { strips };
+  }
+}
+</script>
+</body>
+</html>

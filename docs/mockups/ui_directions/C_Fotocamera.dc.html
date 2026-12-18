@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>C · Fotocamera analogico tattile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2EBDD}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #1C1A17; font-family: Archivo, sans-serif; color: #F2EBDD; padding: 50px 14px 26px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <div aria-label="Scatto 14 di 27" role="img" style="display: flex; gap: 3px">
+        <span style="width: 26px; height: 36px; border-radius: 5px; background: #0D0C0A; box-shadow: inset 0 6px 6px rgba(0,0,0,0.6), inset 0 -6px 6px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 22px; color: #F2EBDD">1</span>
+        <span style="width: 26px; height: 36px; border-radius: 5px; background: #0D0C0A; box-shadow: inset 0 6px 6px rgba(0,0,0,0.6), inset 0 -6px 6px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 22px; color: #F2EBDD">4</span>
+      </div>
+      <span style="font-size: 13px; color: #B8AE9C">/ 27</span>
+    </div>
+    <button aria-label="Flash automatico" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: #2A2722; color: #F2EBDD; font-family: Archivo, sans-serif; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8834A" stroke-width="2" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      Auto
+    </button>
+  </div>
+
+  <div style="position: relative; height: 500px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px #3A352D">
+    <svg width="362" height="500" viewBox="0 0 362 500" role="img" aria-label="Mirino grande con l'effetto pellicola applicato" style="position: absolute; inset: 0; display: block">
+      <defs>
+        <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99A63"/><stop offset="0.6" stop-color="#F0CF9C"/></linearGradient>
+        <radialGradient id="vigC" cx="0.5" cy="0.5" r="0.72"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></radialGradient>
+      </defs>
+      <rect width="362" height="500" fill="url(#skyC)"/>
+      <circle cx="268" cy="140" r="38" fill="#FFF0CF"/>
+      <path d="M0 300 Q90 255 185 292 T362 275 V500 H0Z" fill="#828D5A"/>
+      <path d="M0 380 Q140 350 362 392 V500 H0Z" fill="#5C6942"/>
+      <rect x="110" y="235" width="30" height="104" rx="15" fill="#3B2F2A"/><circle cx="125" cy="218" r="19" fill="#3B2F2A"/>
+      <rect x="156" y="250" width="28" height="90" rx="14" fill="#4A3A32"/><circle cx="170" cy="234" r="17" fill="#4A3A32"/>
+      <rect width="362" height="500" fill="url(#vigC)"/>
+      <path d="M18 40V18h22M322 18h22v22M344 460v22h-22M40 482H18v-22" stroke="#F2EBDD" stroke-opacity="0.7" stroke-width="2" fill="none"/>
+    </svg>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #2A2722">
+    <div aria-hidden="true" style="width: 34px; height: 46px; border-radius: 6px; background: linear-gradient(90deg, #8A3E1E 0%, #E8834A 45%, #8A3E1E 100%); box-shadow: inset 0 5px 0 #1C1A17, inset 0 -5px 0 #1C1A17"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+      <span style="font-size: 16px; font-weight: 800">Usa e getta 800</span>
+      <span style="font-size: 13px; color: #B8AE9C">Rullino caricato · sviluppo a fine rullino</span>
+    </div>
+    <a href="C_Rullino.dc.html" aria-label="Apri il rullino" style="display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 22px; background: #3A352D">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4"/></svg>
+    </a>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 0; margin-top: auto">
+    <button aria-label="Cambia fotocamera" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: #2A2722; color: #F2EBDD; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"/></svg>
+    </button>
+    <button aria-label="Scatta" style="width: 84px; height: 84px; border-radius: 42px; border: 0; background: #F2EBDD; box-shadow: 0 0 0 5px #1C1A17, 0 0 0 8px #E8834A, inset 0 -6px 0 #CFC4AE"></button>
+    <button aria-label="Avanza la pellicola" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: #2A2722; color: #F2EBDD; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.5 6.5l2 2M15.5 15.5l2 2"/></svg>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

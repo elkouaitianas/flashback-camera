@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>B · Fotocamera minimale</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#dddddd}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #000; font-family: Inter, sans-serif; color: #fff">
+  <svg width="390" height="844" viewBox="0 0 390 844" role="img" aria-label="Mirino a tutto schermo con l'effetto pellicola applicato" style="position: absolute; inset: 0; display: block">
+    <defs>
+      <linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99A63"/><stop offset="0.55" stop-color="#F0CF9C"/></linearGradient>
+      <radialGradient id="vigB" cx="0.5" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></radialGradient>
+    </defs>
+    <rect width="390" height="844" fill="url(#skyB)"/>
+    <circle cx="290" cy="250" r="44" fill="#FFF0CF"/>
+    <path d="M0 520 Q100 460 200 505 T390 480 V844 H0Z" fill="#828D5A"/>
+    <path d="M0 620 Q150 580 390 630 V844 H0Z" fill="#5C6942"/>
+    <rect x="120" y="430" width="34" height="120" rx="17" fill="#3B2F2A"/><circle cx="137" cy="410" r="22" fill="#3B2F2A"/>
+    <rect x="172" y="448" width="32" height="104" rx="16" fill="#4A3A32"/><circle cx="188" cy="430" r="20" fill="#4A3A32"/>
+    <rect width="390" height="844" fill="url(#vigB)"/>
+  </svg>
+
+  <div style="position: absolute; left: 0; right: 0; top: 48px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center">
+    <button aria-label="Flash automatico" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(0,0,0,0.35); color: #fff; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+    </button>
+    <span style="font-size: 14px; font-weight: 500; background: rgba(0,0,0,0.35); padding: 8px 14px; border-radius: 16px">14 / 27</span>
+    <button aria-label="Autoscatto" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(0,0,0,0.35); color: #fff; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+    </button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 0 36px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.7) 40%); display: flex; flex-direction: column; gap: 22px; align-items: center">
+    <div style="display: flex; gap: 8px; padding: 0 16px; width: 100%; box-sizing: border-box; overflow: hidden">
+      <sc-for list="{{films}}" as="f" hint-placeholder-count="6">
+        <span style="flex-shrink: 0; font-size: 14px; font-weight: {{f.weight}}; padding: 8px 12px; border-radius: 16px; background: {{f.bg}}; color: {{f.fg}}">{{f.name}}</span>
+      </sc-for>
+    </div>
+    <div style="display: flex; width: 100%; padding: 0 36px; box-sizing: border-box; justify-content: space-between; align-items: center">
+      <a href="B_Rullino.dc.html" aria-label="Apri il rullino" style="width: 52px; height: 52px; border-radius: 10px; background: linear-gradient(160deg, #E9B27A, #6B7A4A); box-shadow: 0 0 0 2px #fff"></a>
+      <button aria-label="Scatta" style="width: 80px; height: 80px; border-radius: 40px; border: 4px solid #fff; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center">
+        <span style="display: block; width: 64px; height: 64px; border-radius: 32px; background: #fff"></span>
+      </button>
+      <button aria-label="Cambia fotocamera" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: rgba(255,255,255,0.18); color: #fff; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Usa e getta', 'Dorato', 'Ritratto', 'Vivido', 'Verde', "Anni '90"];
+    return {
+      films: names.map((n, i) => ({
+        name: n,
+        weight: i === 1 ? 600 : 400,
+        bg: i === 1 ? '#ffffff' : 'rgba(255,255,255,0.14)',
+        fg: i === 1 ? '#111111' : '#ffffff'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

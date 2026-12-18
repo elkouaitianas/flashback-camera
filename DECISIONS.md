@@ -157,7 +157,10 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 ## In discussione
 
-Nessuna. Prossima questione: F-009 (direzione UI/UX).
+### F-009 — Direzione visiva dell'interfaccia
+- **Stato:** IN ATTESA DI DECISIONE. Il PO ha chiesto di vedere prima dei mockup.
+- **Alternative:** A scheuomorfica (mirino piccolo, stile Gudak); B minimale moderna (stile VSCO); **C analogico tattile** ← raccomandata (mirino grande + contatore meccanico, rullini illustrati, laboratorio animato).
+- **Mockup statici** (fotocamera + rullino per ciascuna direzione): canvas di design privato del PO; sorgenti in `docs/mockups/ui_directions/`. Sono illustrazioni, non l'app.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -183,6 +186,8 @@ Nessuna. Prossima questione: F-009 (direzione UI/UX).
 | Q-08 | Hai scansioni di rullini veri (o coppie pellicola/digitale) per tarare i look? | Prima della Fase 5 |
 
 ## Note di processo
+
+- 2026-12-18: creati i mockup delle tre direzioni UI per F-009.
 
 - 2026-12-18: **F-008 approvata** (flash combinato). Q-06 risolta.
 

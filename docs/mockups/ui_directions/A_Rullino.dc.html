@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>A · Rullino scheuomorfico</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#EDE6D6}a:hover{color:#ffffff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #1F1F22; font-family: Archivo, sans-serif; color: #EDE6D6; display: flex; flex-direction: column; padding: 56px 20px 28px; gap: 18px">
+  <div style="display: flex; align-items: center; gap: 12px">
+    <a href="Main.dc.html" aria-label="Torna alla fotocamera" style="display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 22px; background: #2C2C30">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 800">Le tue buste</h1>
+  </div>
+
+  <div style="border-radius: 6px; background: #E7DCC4; color: #2A2620; padding: 18px 18px 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 6px 0 #C9BB9C">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px dashed #A8987A; padding-bottom: 10px">
+      <span style="font-size: 18px; font-weight: 800; letter-spacing: 1px">LABORATORIO</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">N. 0003</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13px">
+      <span>Pellicola</span><span style="font-weight: 700">Dorato 200</span>
+      <span>Pose</span><span style="font-weight: 700">27 / 27</span>
+      <span>Sviluppato</span><span style="font-weight: 700">16 dic 2026</span>
+    </div>
+    <div style="position: relative; height: 200px">
+      <sc-for list="{{prints}}" as="p" hint-placeholder-count="3">
+        <div style="position: absolute; left: {{p.left}}; top: {{p.top}}; transform: rotate({{p.rot}}); width: 140px; height: 176px; background: #FBF8F1; padding: 8px 8px 26px; box-sizing: border-box; box-shadow: 0 3px 8px rgba(0,0,0,0.25)">
+          <div style="width: 100%; height: 100%; background: {{p.bg}}"></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 13px; letter-spacing: 1.5px; color: #B9B2A3">ALTRE BUSTE</span>
+    <div style="display: flex; gap: 12px">
+      <div style="flex-grow: 1; border-radius: 6px; background: #D9E4DF; color: #1E2B28; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-weight: 800; font-size: 15px">Verde 400</span>
+        <span style="font-size: 13px">27 pose · 2 dic</span>
+      </div>
+      <div style="flex-grow: 1; border-radius: 6px; background: #2C2C30; padding: 14px; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 0 2px #F2A65A">
+        <span style="font-weight: 800; font-size: 15px">Usa e getta 800</span>
+        <span style="font-size: 13px; color: #F2A65A">In uso · 14/27</span>
+      </div>
+    </div>
+  </div>
+
+  <span style="font-size: 12px; text-align: center; color: #8F897C; margin-top: auto">Ogni rullino sviluppato arriva come una busta di stampe</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      prints: [
+        { left: '4px', top: '10px', rot: '-7deg', bg: 'linear-gradient(160deg, #E9B27A 0%, #F3D9A8 55%, #7F8A58 56%, #5E6B43 100%)' },
+        { left: '84px', top: '4px', rot: '4deg', bg: 'radial-gradient(circle at 50% 40%, #F7E3C6 0%, #D9A37A 30%, #6B3F2E 75%, #2E1E18 100%)' },
+        { left: '166px', top: '14px', rot: '-2deg', bg: 'linear-gradient(180deg, #9CC3D8 0%, #CFE3EA 50%, #D8C08E 51%, #B89A62 100%)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
