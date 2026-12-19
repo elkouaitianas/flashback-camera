@@ -233,7 +233,7 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - **P4.F1:** alone e preset;
 - **P4.F2:** flash.
 
-### P4.F1 — Alone attorno alle luci + preset "Compatta" (✅ approvata 2026-12-18 · implementata, verifica sul telefono in corso)
+### P4.F1 — Alone attorno alle luci + preset "Compatta" (✅ approvata 2026-12-18 · ✅ verificata sull'S25 e accettata dal PO 2026-12-19)
 
 1. **Nuovo stadio "alone" (halation + bloom), uguale nel mirino e nella foto**
    - Le alte luci (in luce lineare, con soglia morbida) vengono estratte da una **copia di lavoro a dimensione relativa fissa**: lato corto di 360 px sia nel mirino sia nella foto. Così raggio e forma dell'alone sono identici nei due percorsi.
@@ -301,3 +301,18 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - fluidità del mirino con l'alone;
 - metriche "MIRINO vs FOTO" con Compatta;
 - il giudizio del PO sulla resa rispetto ai riferimenti.
+
+**Verifica sull'S25 (2026-12-19), bagno con luce artificiale calda, preset Compatta:**
+
+| Misura | Valore |
+|---|---|
+| ΔE2000 medio | 2,15 ✗ (obiettivo ≤ 2) |
+| ΔE senza ancoraggio | 2,22 |
+| Luminanza | −0,06 stop ✓ |
+| Inquadratura | 98,96% ✓ |
+| Sviluppo | 979 ms |
+| Risoluzione | 3060×4080 |
+
+- Il PO ha accettato il risultato.
+- Lo scarto colore è dello stesso tipo già visto in P4.3 con luce artificiale (Ritratto, 2,27). Lo attribuiamo all'elaborazione locale del telefono sulla foto, non all'alone: fuori dal telefono l'alone pesa ΔE 0,41. Resta tra i possibili miglioramenti dell'ancoraggio.
+- Sviluppo: +120–380 ms rispetto a P4.3, per alone, LUT e distorsione.

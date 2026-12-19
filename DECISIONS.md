@@ -262,6 +262,10 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-19: **P4.F1 verificata sull'S25 e accettata dal PO**:
+  - Compatta, luce artificiale calda: ΔE 2,15 (2,22 senza ancoraggio), luminanza −0,06 stop, inquadratura 98,96%, sviluppo 979 ms;
+  - lo scarto colore è lo stesso tipo di P4.3 (elaborazione locale del telefono).
+
 - 2026-12-18: **P4.F1 implementata** (0.4.0-p4.f1): alone multi-passaggio, distorsione, LUT procedurale, preset "Compatta". Verifiche fuori dal telefono superate (vedi `docs/PROTOTYPE_PLAN.md`); manca la prova sull'S25.
   - Scelta di dettaglio: l'halation si aggiunge solo attorno alle luci e il bloom sposta energia, così le zone chiare uniformi non prendono dominanti.
 
