@@ -149,11 +149,26 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 - **Decisione:** **flash combinato.**
   - **LED reale** quando serve; per la fotocamera frontale, flash con lo schermo (supportato da CameraX).
   - Sulle foto con flash si applica uno **strato "flash da usa e getta"**: punto caldo sul soggetto, caduta dello sfondo, contrasto di temperatura flash/ambiente.
-  - Separazione soggetto/sfondo tramite **segmentazione della persona** (proposta: ML Kit Selfie Segmentation; termini d'uso da verificare prima dell'adozione, D-002).
+  - Separazione soggetto/sfondo: ~~segmentazione della persona~~ → **coppia senza flash / con flash** (F-008a, 2026-12-19).
   - Con il flash attivo, il mirino mostra un'**anteprima approssimata** dello strato flash.
   - **Ancoraggio cromatico disattivato** sugli scatti con flash (D-001).
 - **Costo:** ~1–1,5 settimane-persona; il realismo va verificato con le immagini della Fase 5.
 - **Alternative scartate:** solo flash reale (risultato debole e dipendente dal telefono, nessuna anteprima); solo flash simulato (non crea luce al buio, rischio di effetto finto).
+
+### F-008a — Flash: come distinguere ciò che il flash illumina dallo sfondo — ✅ APPROVATA (2026-12-19): opzione A
+F-008 indicava la segmentazione della persona (ML Kit, termini da verificare). Verifica fatta e alternative:
+
+| Opzione | Licenza / dati | Pro | Contro |
+|---|---|---|---|
+| **A. Coppia "senza flash / con flash"** (fotogramma del mirino allo scatto + foto col flash; la differenza è la luce del flash) | Nessuna dipendenza | Fisicamente corretta; funziona su persone, gruppi, animali, oggetti; niente dati a terzi | Anteprima nel mirino solo generica; se soggetto o telefono si muovono la mappa è meno precisa (è comunque morbida, a bassa risoluzione) |
+| **B. MediaPipe Selfie Segmenter** | Codice Apache 2.0; modello dichiarato Apache 2.0 sul model card (da riconfermare prima di adottarlo) | Maschera anche nel mirino (circa 34 ms su Pixel 6) | Solo persone; qualche MB in più; bordi da curare |
+| **C. ML Kit Selfie Segmentation** | Termini Google APIs, closed source, nessun reverse engineering; **invia metriche d'uso a Google** (da dichiarare agli utenti) | Come B, integrazione semplice | Solo persone; dipendenza chiusa; obblighi di informativa |
+
+Fonti:
+- ML Kit: developers.google.com/ml-kit/terms (14/05/2025);
+- MediaPipe: developers.google.com/edge/mediapipe/solutions/vision/image_segmenter.
+
+Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssimativo, si può aggiungere B più avanti. **Decisione del PO: A.** Modifica F-008: niente segmentazione della persona, si usa la coppia senza flash / con flash. B resta un possibile aggiunta futura per l'anteprima.
 
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
@@ -207,20 +222,7 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 ## In discussione
 
-### F-008a — Flash: come distinguere ciò che il flash illumina dallo sfondo — IN DISCUSSIONE (2026-12-19)
-F-008 indicava la segmentazione della persona (ML Kit, termini da verificare). Verifica fatta e alternative:
-
-| Opzione | Licenza / dati | Pro | Contro |
-|---|---|---|---|
-| **A. Coppia "senza flash / con flash"** (fotogramma del mirino allo scatto + foto col flash; la differenza è la luce del flash) | Nessuna dipendenza | Fisicamente corretta; funziona su persone, gruppi, animali, oggetti; niente dati a terzi | Anteprima nel mirino solo generica; se soggetto o telefono si muovono la mappa è meno precisa (è comunque morbida, a bassa risoluzione) |
-| **B. MediaPipe Selfie Segmenter** | Codice Apache 2.0; modello dichiarato Apache 2.0 sul model card (da riconfermare prima di adottarlo) | Maschera anche nel mirino (circa 34 ms su Pixel 6) | Solo persone; qualche MB in più; bordi da curare |
-| **C. ML Kit Selfie Segmentation** | Termini Google APIs, closed source, nessun reverse engineering; **invia metriche d'uso a Google** (da dichiarare agli utenti) | Come B, integrazione semplice | Solo persone; dipendenza chiusa; obblighi di informativa |
-
-Fonti:
-- ML Kit: developers.google.com/ml-kit/terms (14/05/2025);
-- MediaPipe: developers.google.com/edge/mediapipe/solutions/vision/image_segmenter.
-
-Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssimativo, si può aggiungere B più avanti. Scegliere A modifica la riga "segmentazione della persona" di F-008. **Non approvata.**
+(nessuna)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -275,6 +277,8 @@ Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssi
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-19: **F-008a approvata** (opzione A: coppia senza flash / con flash, nessuna libreria di segmentazione).
+
 - 2026-12-19: **P4.F1 verificata sull'S25 e accettata dal PO**:
   - Compatta, luce artificiale calda: ΔE 2,15 (2,22 senza ancoraggio), luminanza −0,06 stop, inquadratura 98,96%, sviluppo 979 ms;
   - lo scarto colore è lo stesso tipo di P4.3 (elaborazione locale del telefono).

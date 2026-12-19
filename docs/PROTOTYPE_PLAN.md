@@ -262,12 +262,41 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 
 **Fuori da P4.F1:** infiltrazioni di luce (casuali per natura: nel mirino non si vedrebbero, quindi vanno discusse a parte) e flash.
 
-### P4.F2 — Flash (F-008) — da dettagliare dopo P4.F1
-- LED reale con controllo auto/acceso/spento.
-- Strato "flash da usa e getta" sulla foto: primo piano più duro e neutro, sfondo che cade nel buio.
-- Anteprima approssimata nel mirino.
-- Ancoraggio disattivato col flash.
-- Da decidere prima di iniziare: la segmentazione persona/sfondo (ML Kit, termini d'uso da verificare) o alternative.
+### P4.F2 — Flash "usa e getta" (F-008, F-008a) — PROPOSTA, in attesa di approvazione
+
+1. **Controllo flash** (F-004): pulsante AUTO / SÌ / NO nella barra in basso.
+   - Proposta: AUTO di default, scelta ricordata.
+   - Solo fotocamera posteriore: il flash con lo schermo per la frontale verrà con la frontale.
+2. **Scatto col LED reale.** Usa il flash di CameraX (con il suo pre-lampo).
+   - Con il flash il nostro blocco di esposizione e bilanciamento allo scatto si disattiva, perché va in conflitto con il pre-lampo.
+   - Se il flash è scattato davvero si legge dall'EXIF della foto; in AUTO è l'unico modo di saperlo. Da verificare sull'S25.
+3. **Mappa del flash (F-008a, opzione A)**, cioè quanta della luce di ogni punto viene dal flash:
+   - Si usano il fotogramma del mirino allo scatto (senza flash) e la foto (con flash), ridotti, linearizzati e allineati come per le metriche.
+   - In ogni punto si guarda il rapporto foto / mirino. Le zone che il flash non raggiunge hanno tutte lo stesso rapporto: è la differenza di esposizione tra i due scatti, stimata in modo robusto sui valori bassi.
+   - La quota del flash è quanto ogni punto supera quel rapporto di base (da 0 a 1). Poi la mappa viene ammorbidita.
+   - Il fotogramma del mirino sale da 96 a circa 192 px di larghezza, per una mappa più fine.
+4. **Strato "flash da usa e getta"** sulla foto, nello shader e prima della pellicola, guidato dalla mappa:
+   - lo sfondo, dove la luce è ambiente, scende di circa 1,5 stop;
+   - il soggetto diventa più chiaro, piatto e neutro (contrasto tra luce del flash e luce calda dell'ambiente);
+   - un leggero punto caldo al centro.
+   - Parametri unici per tutti i preset, da tarare a occhio.
+5. **Anteprima nel mirino**, solo con flash SÌ e dichiaratamente approssimata:
+   - centro schiarito e bordi scuriti con la stessa formula, usando una mappa generica al posto di quella reale;
+   - in AUTO non si può sapere in anticipo se il flash scatterà: nessuna anteprima, solo un'icona.
+6. **Confronto MIRINO vs FOTO** con il flash:
+   - ancoraggio disattivato e metriche "non applicabili";
+   - in più si mostra la mappa del flash, per il controllo visivo.
+7. **Verifiche:**
+   - test unitari della mappa su coppie sintetiche: ritrova la quota del flash nota; insensibile al rapporto di esposizione; senza flash dà mappa ≈ 0; regge un piccolo spostamento;
+   - fogli fuori schermo dello strato;
+   - prove sull'S25: persona a 1–2 m al buio e in casa, oggetto vicino, gruppo, scatto mosso, AUTO di giorno (non deve scattare).
+
+**Fuori da P4.F2:** occhi rossi, flash frontale con lo schermo, infiltrazioni di luce.
+
+**Rischi:**
+- il telefono potrebbe esporre la foto col flash in modo che lo sfondo resti chiaro (lo strato lo compensa);
+- se il pre-lampo cambia molto l'esposizione, la stima del rapporto di base è più delicata;
+- se l'EXIF non segnala il flash in AUTO, ripiego: la mappa stessa dice se c'è luce di flash.
 
 #### P4.F1 — Stato (0.4.0-p4.f1)
 
