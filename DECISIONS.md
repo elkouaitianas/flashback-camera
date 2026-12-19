@@ -207,7 +207,20 @@ Kotlin · Jetpack Compose · CameraX 1.7 (+ Camera2Interop) · OpenGL ES 3 (rend
 
 ## In discussione
 
-(nessuna)
+### F-008a — Flash: come distinguere ciò che il flash illumina dallo sfondo — IN DISCUSSIONE (2026-12-19)
+F-008 indicava la segmentazione della persona (ML Kit, termini da verificare). Verifica fatta e alternative:
+
+| Opzione | Licenza / dati | Pro | Contro |
+|---|---|---|---|
+| **A. Coppia "senza flash / con flash"** (fotogramma del mirino allo scatto + foto col flash; la differenza è la luce del flash) | Nessuna dipendenza | Fisicamente corretta; funziona su persone, gruppi, animali, oggetti; niente dati a terzi | Anteprima nel mirino solo generica; se soggetto o telefono si muovono la mappa è meno precisa (è comunque morbida, a bassa risoluzione) |
+| **B. MediaPipe Selfie Segmenter** | Codice Apache 2.0; modello dichiarato Apache 2.0 sul model card (da riconfermare prima di adottarlo) | Maschera anche nel mirino (circa 34 ms su Pixel 6) | Solo persone; qualche MB in più; bordi da curare |
+| **C. ML Kit Selfie Segmentation** | Termini Google APIs, closed source, nessun reverse engineering; **invia metriche d'uso a Google** (da dichiarare agli utenti) | Come B, integrazione semplice | Solo persone; dipendenza chiusa; obblighi di informativa |
+
+Fonti:
+- ML Kit: developers.google.com/ml-kit/terms (14/05/2025);
+- MediaPipe: developers.google.com/edge/mediapipe/solutions/vision/image_segmenter.
+
+Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssimativo, si può aggiungere B più avanti. Scegliere A modifica la riga "segmentazione della persona" di F-008. **Non approvata.**
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
