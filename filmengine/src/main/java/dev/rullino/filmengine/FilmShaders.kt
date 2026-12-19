@@ -65,6 +65,13 @@ uniform sampler2D uHalation;
 uniform sampler2D uBloom;
 uniform vec3 uHalationTint;    // tint * amount
 uniform float uBloomAmount;
+// Disposable flash layer (F-008): 0 = none, 1 = real flash map, 2 = generic viewfinder preview.
+uniform int uFlash;
+uniform sampler2D uFlashMap;   // flash share 0..1, image coordinates
+uniform vec3 uFlashAmbient;    // ambient tint * 2^-drop
+uniform float uFlashSubject;   // 2^gain
+uniform float uFlashHotspot;
+uniform vec2 uFlashPreview;    // generic map: strength, spread
 // LUT slot (D-003): identity texture and amount 0 until calibrated LUTs exist.
 uniform mediump sampler3D uLut;
 uniform float uLutSize;
@@ -135,10 +142,18 @@ vec2 distort(vec2 img) {
     return 0.5 + (img - 0.5) * (1.0 + uDistortion * dot(q, q)) / (1.0 + uDistortion * corner2);
 }
 
-// Light on the film plane: linear, anchored, exposed, vignetted, with the film cast.
-vec3 filmPlane(vec3 srgb, float r2) {
+// Light on the film plane: linear, anchored, exposed, vignetted, with the film cast and,
+// on flash shots, the disposable flash layer (flash light up, ambient light down).
+// img = point of the undistorted image (where the flash map was measured).
+vec3 filmPlane(vec3 srgb, float r2, vec2 img) {
     vec3 lin = max(uAnchor * srgbToLinear(srgb), 0.0);
-    return lin * (uExposure / pow(1.0 + uVignetteK * r2, 2.0)) * uWbGain;
+    lin *= (uExposure / pow(1.0 + uVignetteK * r2, 2.0)) * uWbGain;
+    if (uFlash != 0) {
+        float m = uFlash == 1 ? texture(uFlashMap, img).r : uFlashPreview.x * exp(-r2 / uFlashPreview.y);
+        float subject = uFlashSubject * (1.0 + uFlashHotspot * exp(-r2 / 0.35));
+        lin *= mix(uFlashAmbient, vec3(subject), m);
+    }
+    return lin;
 }
 
 // Highlights that glow: soft threshold on the brightest channel.
@@ -173,7 +188,7 @@ void main() {
         vec2 t = vec2(dFdx(vImage.x), dFdy(vImage.y)) * 0.25;
         vec3 src = 0.25 * (fetch(p + vec2(-t.x, -t.y)) + fetch(p + vec2(t.x, -t.y))
                          + fetch(p + vec2(-t.x, t.y)) + fetch(p + vec2(t.x, t.y)));
-        fragColor = vec4(highlights(filmPlane(src, r2)), 1.0);
+        fragColor = vec4(highlights(filmPlane(src, r2, p)), 1.0);
         return;
     }
 
@@ -191,7 +206,7 @@ void main() {
     }
 
     // 2. Film plane: linearize (camera output is sRGB-encoded), anchor, exposure, vignette, cast.
-    vec3 lin = filmPlane(src, r2);
+    vec3 lin = filmPlane(src, r2, p);
 
     // 3. Glow: halation only around lights (never a uniform cast); bloom moves highlight energy.
     if (uGlow == 1) {

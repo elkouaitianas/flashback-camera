@@ -16,6 +16,7 @@ import dev.rullino.filmengine.Bitmaps
 import dev.rullino.filmengine.FilmLook
 import dev.rullino.filmengine.FilmPresets
 import dev.rullino.filmengine.FilmRenderer
+import dev.rullino.filmengine.FlashLayer
 import dev.rullino.filmengine.FrameGeometry
 import dev.rullino.filmengine.PhotoProcessor
 import dev.rullino.filmengine.RenderTarget
@@ -31,12 +32,20 @@ import javax.microedition.khronos.opengles.GL10
  */
 class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
 
-    /** The viewfinder at the shutter: [reference] without effect (for anchoring), [seen] as shown. */
-    class Snapshot(val reference: Bitmap, val seen: Bitmap)
+    /**
+     * The viewfinder at the shutter: [reference] without effect (for anchoring), [seen] as shown,
+     * [flashReference] without effect and wider (for the flash map, F-008a).
+     */
+    class Snapshot(val reference: Bitmap, val seen: Bitmap, val flashReference: Bitmap)
 
     /** Set by the host; read on the GL thread every frame. */
     @Volatile var look: FilmLook = FilmPresets.UsaEGetta.look
     @Volatile var effectEnabled: Boolean = true
+    /** The flash will fire: show the approximate flash layer (F-008). */
+    @Volatile var flashPreview: Boolean = false
+        set(value) {
+            if (field != value) { field = value; requestRender() }
+        }
 
     private val main = Handler(Looper.getMainLooper())
     private val mainExecutor = ContextCompat.getMainExecutor(context)
@@ -159,8 +168,10 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
             val geometry = FrameGeometry(
                 size.width, size.height, rotationDegrees, viewW, viewH, samplerRotationDegrees,
             )
-            renderer?.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame++)
+            renderer?.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame++, flash = flashLayer())
         }
+
+        private fun flashLayer() = if (flashPreview) FlashLayer.Preview else FlashLayer.None
 
         /** Renders the current camera frame offscreen at stream resolution (GL thread). */
         fun snapshot(): Snapshot? {
@@ -175,14 +186,16 @@ class FilmViewfinderView(context: Context) : GLSurfaceView(context) {
                 target.render { film.draw(oesTex, stMatrix, geometry, look, false, frame) }
                 val smallW = PhotoProcessor.SMALL_WIDTH
                 val smallH = (smallW * h.toFloat() / w).roundToInt()
-                val reference = target.readBitmap().let { full ->
-                    Bitmaps.boxDownscale(full, smallW, smallH).also { full.recycle() }
-                }
-                target.render { film.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame) }
+                val full = target.readBitmap()
+                val reference = Bitmaps.boxDownscale(full, smallW, smallH)
+                val flashW = PhotoProcessor.FLASH_MAP_WIDTH
+                val flashReference = Bitmaps.boxDownscale(full, flashW, (flashW * h.toFloat() / w).roundToInt())
+                full.recycle()
+                target.render { film.draw(oesTex, stMatrix, geometry, look, effectEnabled, frame, flash = flashLayer()) }
                 val seen = target.readBitmap().let { full ->
                     Bitmaps.boxDownscale(full, SEEN_WIDTH, (SEEN_WIDTH * h.toFloat() / w).roundToInt()).also { full.recycle() }
                 }
-                return Snapshot(reference, seen)
+                return Snapshot(reference, seen, flashReference)
             } finally {
                 target.release()
                 GLES30.glViewport(0, 0, viewW, viewH)

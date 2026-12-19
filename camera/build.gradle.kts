@@ -21,5 +21,6 @@ dependencies {
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
     implementation(libs.coroutines.android)
+    implementation(libs.exifinterface)
     testImplementation(libs.junit)
 }

@@ -12,8 +12,8 @@ android {
         applicationId = "dev.rullino.prototype"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.4.0-p4.f1"
+        versionCode = 7
+        versionName = "0.5.0-p4.f2"
     }
     buildFeatures { compose = true }
     compileOptions {

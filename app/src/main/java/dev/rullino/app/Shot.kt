@@ -30,14 +30,23 @@ class ShotResult(
     val reportWithoutAnchor: ConsistencyMetrics.Report?,
     val developMillis: Long,
     val savedAt: String,
+    /** The disposable flash layer was applied. */
+    val flashFired: Boolean = false,
+    /** How we know: EXIF of the photo, or the flash map (EXIF missing). */
+    val flashFromExif: Boolean = false,
+    /** Flash map (white = flash light), small, for display. */
+    val flashMap: Bitmap? = null,
+    /** Share of the photo's light that came from the flash. */
+    val flashFraction: Float = 0f,
 )
 
 private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snapshot? =
     suspendCancellableCoroutine { cont -> snapshot { cont.resume(it) } }
 
 /**
- * One shot: viewfinder snapshot → capture (AE/AWB locked) → develop with the film shader
- * (anchored to the snapshot) → save to the gallery with EXIF, original kept private.
+ * One shot: viewfinder snapshot → capture (AE/AWB locked unless the flash fires) → develop with
+ * the film shader (anchored to the snapshot; with flash, flash map instead) → save to the gallery
+ * with EXIF, original kept private.
  */
 suspend fun takeShot(
     context: Context,
@@ -61,6 +70,8 @@ suspend fun takeShot(
                 viewfinderReference = snapshot?.reference,
                 seed = Random.nextInt(1, Int.MAX_VALUE),
                 filmEffect = filmEffect,
+                flashFired = still.flashFired,
+                flashReference = snapshot?.flashReference,
             ),
         )
     }
@@ -85,6 +96,10 @@ suspend fun takeShot(
             reportWithoutAnchor = developed.reportWithoutAnchor,
             developMillis = developed.developMillis,
             savedAt = saved.location,
+            flashFired = developed.flashFired,
+            flashFromExif = still.flashFired != null,
+            flashMap = developed.flashMap?.let { Bitmap.createBitmap(it.toArgb(), it.width, it.height, Bitmap.Config.ARGB_8888) },
+            flashFraction = developed.flashMap?.flashFraction ?: 0f,
         )
         photo.recycle()
         result

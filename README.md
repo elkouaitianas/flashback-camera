@@ -49,4 +49,10 @@ Per controllare l'alone (P4.F1): nessun effetto su campi uniformi e stesso risul
 python3 tools/shader_preview/glow_check.py
 ```
 
+Per vedere lo strato flash (P4.F2) su una coppia sintetica con e senza flash, con la mappa calcolata dal codice Kotlin:
+
+```bash
+python3 tools/shader_preview/flash_sheet.py [uscita.png] [id_preset ...]
+```
+
 Gli script eseguono lo shader dell'app fuori schermo con OpenGL; va bene anche Mesa. Servono `moderngl`, `numpy` e `Pillow`.

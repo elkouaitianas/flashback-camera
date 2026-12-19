@@ -13,8 +13,9 @@ import kotlin.math.roundToInt
  * Develops a captured photo with the same film shader as the viewfinder (D-001, path B):
  * full resolution, offscreen, on a dedicated thread with its own GL context.
  *
- * Steps: decode the sensor crop → small grain-free copy → chromatic anchoring against the
- * viewfinder frame → glow (if any) → full-resolution film render → date stamp → consistency metrics.
+ * Steps: decode the sensor crop → flash map (flash shots) → small grain-free copy → chromatic
+ * anchoring against the viewfinder frame (not with flash) → glow (if any) → full-resolution film
+ * render → date stamp → consistency metrics (not with flash).
  */
 class PhotoProcessor {
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "photo-gl") }
@@ -34,6 +35,10 @@ class PhotoProcessor {
         val seed: Int,
         /** false when the user shoots with the effect switched off (ORIGINALE). */
         val filmEffect: Boolean = true,
+        /** Flash fired, from the photo's EXIF; null = unknown (decided from the flash map). */
+        val flashFired: Boolean? = false,
+        /** Effect-free viewfinder frame at the shutter, [FLASH_MAP_WIDTH] wide, for the flash map. */
+        val flashReference: Bitmap? = null,
     )
 
     data class Result(
@@ -44,6 +49,10 @@ class PhotoProcessor {
         /** Same comparison without anchoring (shows what anchoring changes). */
         val reportWithoutAnchor: ConsistencyMetrics.Report?,
         val developMillis: Long,
+        /** The disposable flash layer was applied. */
+        val flashFired: Boolean = false,
+        /** Flash map used (null without flash, or when no viewfinder frame was available). */
+        val flashMap: FlashMap.Result? = null,
     )
 
     /** Blocking: call from a background thread. */
@@ -84,11 +93,39 @@ class PhotoProcessor {
         fun geometry(w: Int, h: Int) = FrameGeometry(bw, bh, req.rotationDegrees, w, h, req.rotationDegrees, flipViewY = true)
         val stMatrix = FrameGeometry.BITMAP_TEXTURE_MATRIX
 
-        // 2. Small effect-free copy of the photo, same size as the viewfinder reference.
+        // 2. Flash (F-008a): flash map from the viewfinder frame (no flash) and the photo.
+        var flashMap: FlashMap.Result? = null
+        val flashRef = req.flashReference
+        if (req.filmEffect && req.flashFired != false && flashRef != null) {
+            val fw = flashRef.width
+            val fh = flashRef.height
+            if (fh == (fw * outH.toFloat() / outW).roundToInt()) {
+                val small = renderToBitmap(fw, fh) {
+                    film.draw(stillTex, stMatrix, geometry(fw, fh), req.look, false, req.seed)
+                }
+                flashMap = FlashMap.estimate(Bitmaps.pixels(small), Bitmaps.pixels(flashRef), fw, fh)
+                small.recycle()
+            }
+        }
+        val flashFired = req.filmEffect && (req.flashFired ?: (flashMap?.detected == true))
+        if (!flashFired) flashMap = null
+        var flashTexture = 0
+        val flashLayer: FlashLayer = when {
+            !flashFired -> FlashLayer.None
+            flashMap != null -> {
+                flashTexture = FilmRenderer.createFlashMapTexture(flashMap.width, flashMap.height, flashMap.toTextureBytes())
+                FlashLayer.Map(flashTexture)
+            }
+            // Flash fired but no viewfinder frame: fall back to the generic map.
+            else -> FlashLayer.Preview
+        }
+
+        // 3. Small effect-free copy of the photo, same size as the viewfinder reference.
+        //    With flash the two differ on purpose: no anchoring, no metrics.
         val ref = req.viewfinderReference
         val smallW = SMALL_WIDTH
         val smallH = (SMALL_WIDTH * outH.toFloat() / outW).roundToInt()
-        val comparable = ref != null && ref.width == smallW && ref.height == smallH
+        val comparable = !flashFired && ref != null && ref.width == smallW && ref.height == smallH
         var stillSmall: Bitmap? = null
         if (comparable) {
             stillSmall = renderToBitmap(smallW, smallH) {
@@ -96,7 +133,7 @@ class PhotoProcessor {
             }
         }
 
-        // 3. Chromatic anchoring (disabled automatically when not comparable).
+        // 4. Chromatic anchoring (disabled automatically when not comparable).
         val anchor = if (comparable) {
             val w2 = smallW / 2
             val h2 = smallH / 2
@@ -109,21 +146,21 @@ class PhotoProcessor {
         }
         val matrix = anchor?.matrix ?: ColorAnchor.IDENTITY
 
-        // 4. Full-resolution film render (glow computed once, at its fixed relative size).
+        // 5. Full-resolution film render (glow computed once, at its fixed relative size).
         val target = RenderTarget(outW, outH)
         val fullGeometry = geometry(outW, outH)
-        if (req.filmEffect && req.look.hasGlow) film.prepareGlow(stillTex, stMatrix, fullGeometry, req.look, matrix)
+        if (req.filmEffect && req.look.hasGlow) film.prepareGlow(stillTex, stMatrix, fullGeometry, req.look, matrix, flashLayer)
         target.render(stripeRows = STRIPE_ROWS) {
-            film.draw(stillTex, stMatrix, fullGeometry, req.look, req.filmEffect, req.seed, matrix, prepareGlow = false)
+            film.draw(stillTex, stMatrix, fullGeometry, req.look, req.filmEffect, req.seed, matrix, prepareGlow = false, flash = flashLayer)
         }
         val photo = target.readBitmap()
         target.release()
-        GLES30.glDeleteTextures(1, intArrayOf(stillTex), 0)
+        GLES30.glDeleteTextures(2, intArrayOf(stillTex, flashTexture), 0)
 
-        // 5. Date stamp (same relative proportions as the viewfinder overlay).
+        // 6. Date stamp (same relative proportions as the viewfinder overlay).
         if (req.dateStamp && req.filmEffect) DateStamp.draw(photo)
 
-        // 6. Consistency metrics on grain-free renders of the film look.
+        // 7. Consistency metrics on grain-free renders of the film look.
         var report: ConsistencyMetrics.Report? = null
         var reportRaw: ConsistencyMetrics.Report? = null
         if (comparable) {
@@ -139,7 +176,7 @@ class PhotoProcessor {
             report = ConsistencyMetrics.compare(seen, filmSmall(stillSmall!!, matrix), smallW, smallH)
             reportRaw = ConsistencyMetrics.compare(seen, filmSmall(stillSmall, ColorAnchor.IDENTITY), smallW, smallH)
         }
-        return Result(photo, anchor, report, reportRaw, SystemClock.elapsedRealtime() - start)
+        return Result(photo, anchor, report, reportRaw, SystemClock.elapsedRealtime() - start, flashFired, flashMap)
     }
 
     private fun renderToBitmap(w: Int, h: Int, draw: () -> Unit): Bitmap {
@@ -151,6 +188,8 @@ class PhotoProcessor {
     companion object {
         /** Width of the small images used for anchoring and metrics (height follows the aspect). */
         const val SMALL_WIDTH = 96
+        /** Width of the image pair used for the flash map (finer than the metrics images). */
+        const val FLASH_MAP_WIDTH = 192
         private const val STRIPE_ROWS = 256
     }
 }

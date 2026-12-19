@@ -62,10 +62,11 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         seed: Int,
         anchor: FloatArray = ColorAnchor.IDENTITY,
         prepareGlow: Boolean = true,
+        flash: FlashLayer = FlashLayer.None,
     ) {
         val withGlow = effectEnabled && look.hasGlow
-        if (withGlow && prepareGlow) prepareGlow(sourceTexture, stMatrix, geometry, look, anchor)
-        setUniforms(sourceTexture, stMatrix, geometry, look, anchor, if (effectEnabled) 1 else 0, seed)
+        if (withGlow && prepareGlow) prepareGlow(sourceTexture, stMatrix, geometry, look, anchor, flash)
+        setUniforms(sourceTexture, stMatrix, geometry, look, anchor, if (effectEnabled) 1 else 0, seed, flash)
         GLES30.glUniformMatrix3fv(u("uViewToImage"), 1, false, geometry.viewToImage, 0)
         GLES30.glUniform1i(u("uGlow"), if (withGlow) 1 else 0)
         drawQuad(program)
@@ -78,9 +79,10 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         geometry: FrameGeometry,
         look: FilmLook,
         anchor: FloatArray = ColorAnchor.IDENTITY,
+        flash: FlashLayer = FlashLayer.None,
     ) {
         glow.run(geometry.imageAspect, look.glowRadius) {
-            setUniforms(sourceTexture, stMatrix, geometry, look, anchor, effect = 2, seed = 0)
+            setUniforms(sourceTexture, stMatrix, geometry, look, anchor, effect = 2, seed = 0, flash = flash)
             // The working target covers the whole upright image: view coordinates = image coordinates.
             GLES30.glUniformMatrix3fv(u("uViewToImage"), 1, false, IDENTITY3, 0)
             GLES30.glUniform1i(u("uGlow"), 0)
@@ -96,6 +98,7 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         anchor: FloatArray,
         effect: Int,
         seed: Int,
+        flash: FlashLayer,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -117,6 +120,18 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (glowReady) glow.bloomTexture else blackTexture)
         GLES30.glUniform1i(u("uBloom"), 3)
+        // Flash layer (F-008).
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, (flash as? FlashLayer.Map)?.texture ?: blackTexture)
+        GLES30.glUniform1i(u("uFlashMap"), 4)
+        GLES30.glUniform1i(u("uFlash"), when (flash) { FlashLayer.None -> 0; is FlashLayer.Map -> 1; FlashLayer.Preview -> 2 })
+        val drop = 2f.pow(-FlashStyle.AMBIENT_DROP_STOPS)
+        val tint = FlashStyle.AMBIENT_TINT
+        GLES30.glUniform3f(u("uFlashAmbient"), tint.r * drop, tint.g * drop, tint.b * drop)
+        val boost = if (flash == FlashLayer.Preview) FlashStyle.PREVIEW_SUBJECT_BOOST_STOPS else 0f
+        GLES30.glUniform1f(u("uFlashSubject"), 2f.pow(FlashStyle.SUBJECT_GAIN_STOPS + boost))
+        GLES30.glUniform1f(u("uFlashHotspot"), FlashStyle.HOTSPOT)
+        GLES30.glUniform2f(u("uFlashPreview"), FlashStyle.PREVIEW_STRENGTH, FlashStyle.PREVIEW_SPREAD)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glUniformMatrix3fv(u("uImageToBuffer"), 1, false, geometry.imageToBuffer, 0)
         GLES30.glUniformMatrix4fv(u("uStMatrix"), 1, false, stMatrix, 0)
@@ -130,8 +145,8 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glUniform1f(u("uExposure"), 2f.pow(look.exposureEv))
         GLES30.glUniform3fv(u("uWbGain"), 1, look.wbGain.toArray(), 0)
         GLES30.glUniform1f(u("uGlowThreshold"), look.glowThreshold)
-        val tint = look.halationTint
-        GLES30.glUniform3f(u("uHalationTint"), tint.r * look.halationAmount, tint.g * look.halationAmount, tint.b * look.halationAmount)
+        val halo = look.halationTint
+        GLES30.glUniform3f(u("uHalationTint"), halo.r * look.halationAmount, halo.g * look.halationAmount, halo.b * look.halationAmount)
         GLES30.glUniform1f(u("uBloomAmount"), look.bloomAmount)
         GLES30.glUniform1f(u("uSaturation"), look.saturation)
         GLES30.glUniform1f(u("uContrast"), look.contrast)
@@ -202,6 +217,21 @@ class FilmRenderer(private val externalInput: Boolean = true) {
             GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 1, 1, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, px)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
+            return ids[0]
+        }
+
+        /** Uploads a flash map ([FlashMap.Result.toTextureBytes]) as a GL_R8 texture. */
+        fun createFlashMapTexture(width: Int, height: Int, bytes: ByteArray): Int {
+            val ids = IntArray(1)
+            GLES30.glGenTextures(1, ids, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
+            val buf = ByteBuffer.allocateDirect(bytes.size).put(bytes).also { it.position(0) }
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R8, width, height, 0, GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE, buf)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
             return ids[0]
         }
 

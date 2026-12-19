@@ -32,7 +32,10 @@ import dev.rullino.filmengine.ColorAnchor
 import dev.rullino.filmengine.ConsistencyMetrics
 import java.util.Locale
 
-/** Debug screen (P4.3): viewfinder at the shutter vs developed photo, with the measured gap. */
+/**
+ * Debug screen (P4.3): viewfinder at the shutter vs developed photo, with the measured gap.
+ * With flash (P4.F2) the metrics do not apply: it shows the flash map instead.
+ */
 @Composable
 fun ComparisonScreen(shot: ShotResult, onClose: () -> Unit) {
     Column(
@@ -60,7 +63,20 @@ fun ComparisonScreen(shot: ShotResult, onClose: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         val r = shot.report
-        if (r == null) {
+        if (shot.flashFired) {
+            Line(
+                "Flash",
+                "scattato (" + (if (shot.flashFromExif) "da EXIF" else "rilevato dalla mappa") + ")" +
+                    (shot.flashMap?.let { " · luce dal flash ${fmt(shot.flashFraction * 100.0)}% dell'immagine" } ?: " · mappa non disponibile, usata quella generica"),
+                null,
+            )
+            shot.flashMap?.let {
+                Labeled("Mappa del flash (bianco = luce del flash)", Modifier.fillMaxWidth(0.5f)) {
+                    Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(3f / 4f), contentScale = ContentScale.Crop)
+                }
+            }
+            Line("Metriche", "non applicabili con il flash: la foto deve essere diversa dal mirino", null)
+        } else if (r == null) {
             Line("Metriche", "non disponibili (fotogramma del mirino mancante o formato diverso)", null)
         } else {
             Line("Colore ΔE2000 medio", fmt(r.deltaE) + "  (obiettivo ≤ ${fmt(ConsistencyMetrics.TARGET_DELTA_E)})", r.deltaEOk)

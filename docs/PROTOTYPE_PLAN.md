@@ -262,7 +262,7 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 
 **Fuori da P4.F1:** infiltrazioni di luce (casuali per natura: nel mirino non si vedrebbero, quindi vanno discusse a parte) e flash.
 
-### P4.F2 — Flash "usa e getta" (F-008, F-008a) — PROPOSTA, in attesa di approvazione
+### P4.F2 — Flash "usa e getta" (F-008, F-008a) — ✅ approvata 2026-12-19 · implementata, verifica sul telefono in corso
 
 1. **Controllo flash** (F-004): pulsante AUTO / SÌ / NO nella barra in basso.
    - Proposta: AUTO di default, scelta ricordata.
@@ -345,3 +345,43 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - Il PO ha accettato il risultato.
 - Lo scarto colore è dello stesso tipo già visto in P4.3 con luce artificiale (Ritratto, 2,27). Lo attribuiamo all'elaborazione locale del telefono sulla foto, non all'alone: fuori dal telefono l'alone pesa ΔE 0,41. Resta tra i possibili miglioramenti dell'ancoraggio.
 - Sviluppo: +120–380 ms rispetto a P4.3, per alone, LUT e distorsione.
+
+#### P4.F2 — Stato (0.5.0-p4.f2)
+
+**Implementato:**
+- **Pulsante ⚡ AUTO / SÌ / NO** in alto accanto al contatore. AUTO è il predefinito; la scelta viene ricordata.
+- **Flash reale** tramite CameraX, con il suo pre-lampo.
+- **Mappa del flash** (`FlashMap`). Confronta il fotogramma del mirino allo scatto (192 px, senza effetto) con la foto ridotta, sempre senza effetto: rapporto di luminanza lineare, rapporto di base preso al 15° percentile, due sfocature leggere.
+- **Strato flash** nello shader, sulla luce che arriva alla pellicola (prima dell'alone, quindi un soggetto illuminato può anche brillare):
+  - ambiente −1,5 stop e più caldo;
+  - soggetto +0,3 stop, con punto caldo centrale.
+- Con il flash: ancoraggio spento, metriche "non applicabili"; nella schermata di confronto compaiono la mappa e la quota di luce dovuta al flash.
+- Se l'EXIF non dice nulla, decide la mappa.
+- Se manca il fotogramma del mirino, si usa la mappa generica.
+
+**Scelte di dettaglio prese durante l'implementazione:**
+1. **AUTO:** leggo dall'anteprima se l'esposizione automatica chiede il flash (`CONTROL_AE_STATE_FLASH_REQUIRED`, la stessa informazione che usa CameraX). Così, in AUTO:
+   - quando il flash non scatterà, il blocco di esposizione resta attivo come prima;
+   - quando scatterà, il mirino mostra l'anteprima approssimata con l'icona "⚡ flash".
+
+   Se l'S25 non riporta questo stato, in AUTO il flash non scatta né per noi né per CameraX: va verificato.
+2. **La mappa è relativa.** Con soli rapporti di luminanza non si distingue "il flash schiarisce tutto un po'" da "la foto è più esposta". La quota del flash è quindi misurata rispetto alle zone meno illuminate dal flash. Per l'effetto (soggetto contro sfondo) va bene; se tutto l'inquadrato è vicino al flash, l'effetto risulta più leggero. I test verificano proprio questa definizione.
+3. **Anteprima generica:** +1 stop sulla parte "flash" solo nel mirino, perché lì il soggetto non è ancora illuminato.
+
+**Verifiche:**
+
+| Verifica | Risultato |
+|---|---|
+| Test unitari (filmengine + roll) | 40, tutti passati |
+| Nuovi test della mappa su coppia sintetica | ricostruzione (errore medio < 0,08); indipendenza dal rapporto di esposizione (< 0,04); senza flash nessun rilevamento; spostamento di 2 px (< 0,12); orientamento della texture |
+| Parità GPU/CPU, orientamento, alone, GLSL | OK |
+| Lint | 0 errori |
+
+- Foglio: `docs/prototype/p4.f2_flash_sheet.png`.
+
+**Da verificare sull'S25:**
+- che il flash scatti in SÌ e in AUTO al buio, e non in AUTO di giorno;
+- che l'EXIF lo segnali;
+- la qualità della mappa: persona a 1–2 m, oggetto vicino, gruppo, scatto mosso;
+- il giudizio del PO sulla resa;
+- i tempi di sviluppo.

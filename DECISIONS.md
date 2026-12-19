@@ -277,6 +277,13 @@ Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssi
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-19: **P4.F2 implementata** (0.5.0-p4.f2): flash AUTO/SÌ/NO, mappa del flash dalla coppia senza/con flash, strato "usa e getta", anteprima approssimata. Manca la prova sull'S25. Scelte di dettaglio in `docs/PROTOTYPE_PLAN.md`:
+  - AUTO legge dall'anteprima se l'esposizione chiede il flash;
+  - la mappa è relativa;
+  - +1 stop sul soggetto, solo nell'anteprima.
+
+- 2026-12-19: **P4.F2 approvata** (piano in `docs/PROTOTYPE_PLAN.md`, AUTO predefinito).
+
 - 2026-12-19: **F-008a approvata** (opzione A: coppia senza flash / con flash, nessuna libreria di segmentazione).
 
 - 2026-12-19: **P4.F1 verificata sull'S25 e accettata dal PO**:

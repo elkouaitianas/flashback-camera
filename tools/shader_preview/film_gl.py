@@ -46,12 +46,15 @@ def _set(prog, values):
             prog[k].value = v
 
 
-def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, mipmaps=False, out_size=None):
+def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, mipmaps=False, out_size=None,
+           flash=None, flash_map=None):
     """Renders a PIL image (the upright photo) through the shader; returns a PIL image.
 
     Mirrors FilmRenderer: optional glow pyramid (FilmGlow) before the film pass.
     mipmaps=True samples the source like the photo path (mipmapped bitmap texture);
     False like the viewfinder (camera texture, no mipmaps). out_size defaults to the input size.
+    flash: None, "map" (flash_map = PIL grey image of the flash share, rows top-first, like
+    FlashMap.toArgb) or "preview" (generic viewfinder map). Style from build/flash/style.json.
     """
     sh = load_shaders()
     ref_glow = load_reference()["glow"]
@@ -102,6 +105,25 @@ def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, m
     use_glow = glow and effect and (look["halationAmount"] > 0 or look["bloomAmount"] > 0)
     black.use(2)
     black.use(3)
+    black.use(4)
+    if flash:
+        style = json.loads((ROOT / "filmengine/build/flash/style.json").read_text())
+        drop = 2.0 ** -style["ambientDropStops"]
+        _set(film, {
+            "uFlash": 1 if flash == "map" else 2, "uFlashMap": 4,
+            "uFlashAmbient": tuple(c * drop for c in style["ambientTint"]),
+            "uFlashSubject": 2.0 ** (style["subjectGainStops"] + (style["previewBoostStops"] if flash == "preview" else 0)),
+            "uFlashHotspot": style["hotspot"],
+            "uFlashPreview": (style["previewStrength"], style["previewSpread"]),
+        })
+        if flash == "map":
+            m = np.asarray(flash_map.convert("L"))[::-1]  # bottom row first, like toTextureBytes
+            fm = ctx.texture((m.shape[1], m.shape[0]), 1, np.ascontiguousarray(m).tobytes())
+            fm.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            fm.repeat_x = fm.repeat_y = False
+            fm.use(4)
+    else:
+        _set(film, {"uFlash": 0, "uFlashMap": 4})
     if use_glow:
         down = ctx.program(vertex_shader=sh["vert"], fragment_shader=sh["down"])
         up = ctx.program(vertex_shader=sh["vert"], fragment_shader=sh["up"])
@@ -134,6 +156,8 @@ def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, m
                            (up, 4, 5), (up, 5, 6), (up, 6, 8)):
             blur(prog, s, d)
         tex.use(0)
+        if flash == "map":
+            fm.use(4)
         tg[7][0].use(2)
         tg[8][0].use(3)
         _set(film, {"uEffect": int(effect), "uGlow": 1})

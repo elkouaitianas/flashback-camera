@@ -88,7 +88,18 @@ fun CameraScreen() {
     val view = remember { FilmViewfinderView(context) }
     val camera = remember { FilmCamera(context) }
     val processor = remember { PhotoProcessor() }
+    var flash by remember {
+        mutableStateOf(runCatching { FilmCamera.Flash.valueOf(prefs.getString("flash", null) ?: "") }.getOrDefault(FilmCamera.Flash.AUTO))
+    }
+    var willFlash by remember { mutableStateOf(false) }
     view.look = preset.look
+    DisposableEffect(camera) {
+        camera.onFlashChange = { willFlash = it }
+        camera.flash = flash
+        onDispose { camera.onFlashChange = null }
+    }
+    // Approximate flash layer in the viewfinder when the flash will fire (F-008).
+    view.flashPreview = willFlash && effectOn
     DisposableEffect(Unit) { onDispose { processor.release() } }
 
     fun shoot() {
@@ -132,7 +143,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.F1 · foto subito in galleria (sviluppo in P4.4)",
+            "PROTOTIPO P4.F2 · foto subito in galleria (sviluppo in P4.4)",
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -146,7 +157,22 @@ fun CameraScreen() {
                 Text(preset.displayName.uppercase(), color = Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text("ISO ${preset.iso} · parametri a mano, non calibrato", color = Muted, fontSize = 11.sp)
             }
-            Counter(roll.remaining)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Chip(
+                    "⚡ " + when (flash) { FilmCamera.Flash.AUTO -> "AUTO"; FilmCamera.Flash.ON -> "SÌ"; FilmCamera.Flash.OFF -> "NO" },
+                    active = flash != FilmCamera.Flash.OFF,
+                ) {
+                    flash = when (flash) {
+                        FilmCamera.Flash.AUTO -> FilmCamera.Flash.ON
+                        FilmCamera.Flash.ON -> FilmCamera.Flash.OFF
+                        FilmCamera.Flash.OFF -> FilmCamera.Flash.AUTO
+                    }
+                    camera.flash = flash
+                    prefs.edit().putString("flash", flash.name).apply()
+                }
+                Spacer(Modifier.size(10.dp))
+                Counter(roll.remaining)
+            }
         }
 
         Box(
@@ -155,6 +181,14 @@ fun CameraScreen() {
         ) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
             if (preset.dateStamp && effectOn) DateStampPreview()
+            if (willFlash) {
+                Text(
+                    "⚡ flash" + if (effectOn) " · anteprima approssimata" else "",
+                    color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                        .background(Cream.copy(alpha = 0.85f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+            }
             if (blink) Box(Modifier.fillMaxSize().background(Color.Black))
             if (busy && !blink) {
                 Text(
