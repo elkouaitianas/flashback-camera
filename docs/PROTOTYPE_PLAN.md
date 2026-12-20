@@ -385,3 +385,21 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 - la qualità della mappa: persona a 1–2 m, oggetto vicino, gruppo, scatto mosso;
 - il giudizio del PO sulla resa;
 - i tempi di sviluppo.
+
+**Prima prova sull'S25 (2026-12-20), preset Usa e getta, 5 scatti:**
+
+| Scena | Flash | Risultato |
+|---|---|---|
+| Mobile con cornici | no | ΔE 24,78, luminanza −0,65 stop, inquadratura 85,94% (spostamento 8,8 px): mirino e foto inquadrano zone diverse, probabilmente il telefono si è mosso. **L'ancoraggio è stato applicato lo stesso** (B 0,43) e ha falsato il colore: va escluso quando l'inquadratura non torna |
+| Tavola con persone, stanza illuminata | no (AUTO corretto) | ΔE 2,81, luminanza −0,03, inquadratura 98,96% |
+| Persona al buio (2 scatti) | sì (EXIF) | mappa plausibile (persona, tavolo e sedia chiari; muro lontano scuro), luce dal flash 63–65% |
+| Bicchiere, stanza poco illuminata (luce della TV) | no | ΔE 3,25, luminanza +0,09, inquadratura 99,22% |
+
+**Problemi osservati negli scatti col flash:**
+1. **Velo lattiginoso, poco contrasto, sfondo non abbastanza scuro.** Il telefono espone a lungo e alza le ombre, quindi la stanza resta visibile. La mappa attribuisce al flash gran parte dell'immagine, e lo strato abbassa poco l'ambiente.
+2. **Mosso con immagini doppie** (secondo scatto): l'esposizione lunga col flash somma il lampo e la luce ambiente mossa.
+3. Un vero usa e getta ha tempo fisso (~1/100 s) e la luce ambiente quasi non conta: il fondo cade nel nero e il soggetto resta nitido.
+
+**Senza flash:** ΔE oltre l'obiettivo in 2 scene su 2 con luce artificiale mista (2,81 e 3,25). Conferma il limite già visto (elaborazione locale del telefono).
+
+**Da decidere (F-008b):** come ottenere esposizione e fondo "da usa e getta" negli scatti col flash.
