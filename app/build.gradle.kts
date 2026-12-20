@@ -24,6 +24,11 @@ android {
     }
 }
 
+// Unit and screenshot tests run on the debug variant only (the Compose test manifest is debug-only).
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.hostTests.forEach { (_, t) -> t.enable = false } }
+}
+
 // Screenshot tests (Roborazzi): reference images kept in the repository.
 roborazzi { outputDir.set(file("src/test/screenshots")) }
 
