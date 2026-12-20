@@ -232,11 +232,12 @@ Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni
   - le foto di Instagram sono di terzi: solo riferimento visivo, mai nel repository né come dati di taratura.
 - **Esclusi:** infiltrazioni di luce (da discutere a parte); flash → P4.F2 (da dettagliare).
 
+### M-P4.4 — Rullino, laboratorio, impostazioni, interfaccia — ✅ APPROVATA (2026-12-20)
+Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (P4.4a rullino e laboratorio, P4.4b impostazioni e primo avvio, P4.4c interfaccia "analogico tattile"). Approvate anche le due nuove dipendenze Apache 2.0: **Room** (rullini) e **WorkManager** (fine del laboratorio ad app chiusa). Si parte da P4.4a.
+
 ## In discussione
 
-### M-P4.4 — Rullino, laboratorio, impostazioni, interfaccia — 🟡 IN DISCUSSIONE (2026-12-20)
-Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (P4.4a rullino e laboratorio, P4.4b impostazioni e primo avvio, P4.4c interfaccia "analogico tattile"). Due nuove dipendenze Apache 2.0 da approvare (WorkManager, Room); in alternativa, solo componenti già inclusi in Android.
-
+(nessuna)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -291,6 +292,10 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-20: **P4.4a implementata** (0.6.0-p4.4a): rullino in Room, laboratorio con WorkManager e notifica, schermata Rullini, impostazioni provvisorie. Da verificare sull'S25.
+
+- 2026-12-20: **P4.4 approvata** (tre sotto-milestone, Room e WorkManager). Inizio di P4.4a.
+
 - 2026-12-20: **P4.F2 verificata sull'S25 (0.5.1) e accettata dal PO.** Tutti gli scatti col flash a tempo fisso con LED (1/100 s, ISO 802), nessun ripiego, fondo scuro, niente immagini doppie. Restano note minori: oggetti molto vicini bruciati e qualche foto morbida da capire. Il PO considera accettabili il ritardo dello scatto e la scritta "⚡ flash" nel mirino.
 
 - 2026-12-20: **F-008b approvata** (opzione A, tempo fisso col LED, con ripiego automatico su B, compensazione −1,5 EV). Implementata in 0.5.1-p4.f2 insieme alla correzione dell'ancoraggio sugli scatti mossi. Da provare sull'S25.

@@ -8,7 +8,9 @@ import dev.rullino.filmengine.ColorAnchor
 import dev.rullino.filmengine.ConsistencyMetrics
 import dev.rullino.filmengine.FilmPreset
 import dev.rullino.filmengine.PhotoProcessor
-import dev.rullino.roll.PhotoStore
+import dev.rullino.roll.RollEntity
+import dev.rullino.roll.RollRepository
+import dev.rullino.roll.RollStyle
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -18,7 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the comparison screen shows for the last shot (small images only). */
-class ShotResult(
+data class ShotResult(
     val seen: Bitmap?,
     val photoPreview: Bitmap,
     val photoWidth: Int,
@@ -29,6 +31,7 @@ class ShotResult(
     val report: ConsistencyMetrics.Report?,
     val reportWithoutAnchor: ConsistencyMetrics.Report?,
     val developMillis: Long,
+    /** Gallery place, or a note that the photo stays private until the roll is developed. */
     val savedAt: String,
     /** The disposable flash layer was applied. */
     val flashFired: Boolean = false,
@@ -40,6 +43,8 @@ class ShotResult(
     val flashFraction: Float = 0f,
     /** How the flash shot was exposed (F-008b), null without flash. */
     val flashExposure: FilmCamera.FlashExposure? = null,
+    /** Frames exposed on the roll after this shot. */
+    val exposed: Int = 0,
 )
 
 private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snapshot? =
@@ -47,8 +52,8 @@ private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snaps
 
 /**
  * One shot: viewfinder snapshot → capture (AE/AWB locked unless the flash fires) → develop with
- * the film shader (anchored to the snapshot; with flash, flash map instead) → save to the gallery
- * with EXIF, original kept private.
+ * the film shader (anchored to the snapshot; with flash, flash map instead) → stored on [roll],
+ * private until the roll is developed ("Libero": in the gallery at once).
  */
 suspend fun takeShot(
     context: Context,
@@ -57,6 +62,8 @@ suspend fun takeShot(
     processor: PhotoProcessor,
     preset: FilmPreset,
     filmEffect: Boolean,
+    repository: RollRepository,
+    roll: RollEntity,
 ): ShotResult {
     // The GL thread does not run while paused: never wait more than a second for the snapshot.
     val snapshot = withTimeoutOrNull(1000) { viewfinder.awaitSnapshot() }
@@ -80,14 +87,10 @@ suspend fun takeShot(
     }
     val photo = developed.photo
     return withContext(Dispatchers.IO) {
-        val saved = PhotoStore.save(
-            context, photo, still.jpeg, preset.displayName, preset.iso,
-            appLabel = "Rullino (provvisorio) ${BuildConfigInfo.versionName(context)}",
-        )
         val previewW = 384
         // Display only: a filtered scale is enough (and avoids reading 12 MP into the heap).
         val preview = Bitmap.createScaledBitmap(photo, previewW, (previewW * photo.height.toFloat() / photo.width).roundToInt(), true)
-        val result = ShotResult(
+        var result = ShotResult(
             seen = snapshot?.seen,
             photoPreview = preview,
             photoWidth = photo.width,
@@ -98,14 +101,25 @@ suspend fun takeShot(
             report = developed.report,
             reportWithoutAnchor = developed.reportWithoutAnchor,
             developMillis = developed.developMillis,
-            savedAt = saved.location,
+            savedAt = "",
             flashFired = developed.flashFired,
             flashFromExif = still.flashFired != null && still.flashExposure?.fixed != true,
             flashMap = developed.flashMap?.let { Bitmap.createBitmap(it.toArgb(), it.width, it.height, Bitmap.Config.ARGB_8888) },
             flashFraction = developed.flashMap?.flashFraction ?: 0f,
             flashExposure = still.flashExposure,
         )
+        val added = repository.addFrame(
+            roll, photo, still.jpeg, preset.displayName, preset.iso,
+            appLabel = "Rullino (provvisorio) ${BuildConfigInfo.versionName(context)}",
+            flashFired = developed.flashFired,
+            notes = shotNotes(result),
+        )
         photo.recycle()
+        result = result.copy(
+            savedAt = added.frame.galleryLocation
+                ?: if (roll.style == RollStyle.DISPOSABLE) "privata fino allo sviluppo del rullino" else "privata",
+            exposed = added.exposed,
+        )
         result
     }
 }

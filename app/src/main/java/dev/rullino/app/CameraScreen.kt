@@ -61,24 +61,48 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.rullino.filmengine.FilmPreset
 import dev.rullino.filmengine.FilmPresets
-import dev.rullino.roll.RollState
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.core.content.ContextCompat
+import dev.rullino.roll.LabDuration
+import dev.rullino.roll.RollEntity
+import dev.rullino.roll.RollRepository
+import dev.rullino.roll.RollStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.flow.flowOf
 
-// Palette of the "Analogico tattile" direction (F-009): own colours, no film-brand trade dress.
-private val Body = Color(0xFF1F1F22)
-private val Panel = Color(0xFF2A2A2E)
-private val Cream = Color(0xFFEDE6D6)
-private val Muted = Color(0xFFB9B2A3)
-private val Accent = Color(0xFFE8834A)
 
 @Composable
 fun CameraScreen() {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val prefs = remember { context.getSharedPreferences("prototype", android.content.Context.MODE_PRIVATE) }
+    val settings = remember { AppSettings(context) }
+    val repository = remember { RollRepository.get(context) }
+    val loaded by repository.observeLoadedRoll().collectAsState(initial = null)
+    val exposed by remember(loaded?.id) { loaded?.let { repository.observeFrameCount(it.id) } ?: flowOf(0) }.collectAsState(initial = 0)
     var preset by remember { mutableStateOf(FilmPresets.byId(prefs.getString("preset", null))) }
+    // The loaded roll decides the film (F-001).
+    LaunchedEffect(loaded?.presetId) { loaded?.let { preset = FilmPresets.byId(it.presetId) } }
     var effectOn by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var roll by remember { mutableStateOf(RollState()) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var confirmDevelop by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showRolls by remember { mutableStateOf(false) }
+    var style by remember { mutableStateOf(settings.style) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { repository.completeOverdue() }
+    LaunchedEffect(info) { if (info != null) { delay(5000); info = null } }
     var busy by remember { mutableStateOf(false) }
     var blink by remember { mutableStateOf(false) }
     var lastShot by remember { mutableStateOf<ShotResult?>(null) }
@@ -102,6 +126,22 @@ fun CameraScreen() {
     view.flashPreview = willFlash && effectOn
     DisposableEffect(Unit) { onDispose { processor.release() } }
 
+    /** Closes [roll] ("roll finished" or "Sviluppa ora"): lab for "Usa e getta" (F-005). */
+    suspend fun closeRoll(roll: RollEntity) {
+        if (roll.style == RollStyle.DISPOSABLE && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val closed = repository.close(roll.id, settings.labDuration) ?: return
+        info = when {
+            roll.style == RollStyle.FREE -> "Rullino finito: ne carico uno nuovo."
+            closed.readyAt == null || closed.readyAt!! <= System.currentTimeMillis() -> "Rullino sviluppato: foto in galleria."
+            else -> "Rullino in laboratorio: pronto alle " +
+                SimpleDateFormat("HH:mm", Locale.ITALY).format(Date(closed.readyAt!!)) + ". Ti avviso con una notifica."
+        }
+    }
+
     fun shoot() {
         if (busy) return
         busy = true
@@ -110,9 +150,10 @@ fun CameraScreen() {
         scope.launch {
             blink = true
             try {
-                val shot = takeShot(context, camera, view, processor, preset, effectOn)
+                val roll = repository.ensureLoaded(preset.id, settings.style, settings.capacity)
+                val shot = takeShot(context, camera, view, processor, preset, effectOn, repository, roll)
                 lastShot = shot
-                roll = if (roll.isFinished) RollState().expose() else roll.expose()
+                if (shot.exposed >= roll.capacity) closeRoll(roll)
             } catch (t: Throwable) {
                 error = "Scatto non riuscito: ${t.message ?: t}"
             } finally {
@@ -143,7 +184,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.F2 · foto subito in galleria (sviluppo in P4.4)",
+            "PROTOTIPO P4.4a · " + (if (style == RollStyle.DISPOSABLE) "Usa e getta: foto visibili dopo lo sviluppo" else "Libero: foto subito in galleria"),
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -171,7 +212,7 @@ fun CameraScreen() {
                     prefs.edit().putString("flash", flash.name).apply()
                 }
                 Spacer(Modifier.size(10.dp))
-                Counter(roll.remaining)
+                Counter((loaded?.capacity ?: settings.capacity) - exposed)
             }
         }
 
@@ -200,11 +241,33 @@ fun CameraScreen() {
             error?.let {
                 Text(it, color = Cream, modifier = Modifier.align(Alignment.Center).background(Body.copy(alpha = 0.8f)).padding(16.dp))
             }
+            info?.let {
+                Text(
+                    it, color = Body, fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                        .background(Cream.copy(alpha = 0.92f), RoundedCornerShape(4.dp)).padding(10.dp),
+                )
+            }
         }
 
-        PresetStrip(preset) {
-            preset = it
-            prefs.edit().putString("preset", it.id).apply()
+        PresetStrip(preset) { p ->
+            scope.launch {
+                if (repository.changePreset(p.id, settings.style, settings.capacity)) {
+                    preset = p
+                    prefs.edit().putString("preset", p.id).apply()
+                } else {
+                    info = "Pellicola bloccata: finisci il rullino o sviluppalo (stile Usa e getta)."
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Chip("RULLINI", active = false) { showRolls = true }
+            if (exposed > 0) Chip("SVILUPPA ORA", active = false, enabled = !busy) { confirmDevelop = true }
+            Spacer(Modifier.weight(1f))
+            Chip("⚙", active = false) { showSettings = true }
         }
 
         Spacer(Modifier.weight(1f))
@@ -223,7 +286,7 @@ fun CameraScreen() {
                     .clickable(enabled = !busy) { shoot() },
             )
             Box(Modifier.size(width = 104.dp, height = 76.dp), contentAlignment = Alignment.CenterEnd) {
-                lastShot?.let { shot ->
+                lastShot?.takeIf { style == RollStyle.FREE }?.let { shot ->
                     Image(
                         shot.photoPreview.asImageBitmap(), "Ultima foto: confronto con il mirino",
                         Modifier.size(width = 54.dp, height = 72.dp).clip(RoundedCornerShape(4.dp))
@@ -237,6 +300,36 @@ fun CameraScreen() {
     // Overlay (keeps the viewfinder and camera alive underneath).
     val shot = lastShot
     if (showComparison && shot != null) ComparisonScreen(shot) { showComparison = false }
+    if (showRolls) RollsScreen(repository) { showRolls = false }
+    if (confirmDevelop) {
+        val roll = loaded
+        AlertDialog(
+            onDismissRequest = { confirmDevelop = false },
+            title = { Text("Sviluppare ora?") },
+            text = {
+                Text(
+                    "Il rullino si chiude con $exposed scatti" +
+                        (if (roll?.style == RollStyle.DISPOSABLE) " e va in laboratorio (${labText(settings.labDuration)})." else ".") +
+                        " Gli scatti rimasti si perdono.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDevelop = false
+                    if (roll != null) scope.launch { closeRoll(roll) }
+                }) { Text("SVILUPPA") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDevelop = false }) { Text("ANNULLA") } },
+        )
+    }
+    if (showSettings) {
+        PrototypeSettings(settings, onDismiss = {
+            showSettings = false
+            style = settings.style
+            // An empty loaded roll follows the new settings at once.
+            scope.launch { repository.changePreset(preset.id, settings.style, settings.capacity) }
+        })
+    }
     }
 }
 
@@ -251,14 +344,17 @@ private fun Counter(remaining: Int) {
 }
 
 @Composable
-private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
+internal fun Chip(label: String, active: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.height(40.dp).clip(RoundedCornerShape(20.dp))
             .background(if (active) Accent else Panel)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp),
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (active) Body else Cream, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        Text(
+            label, color = (if (active) Body else Cream).copy(alpha = if (enabled) 1f else 0.4f),
+            fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -327,3 +423,40 @@ fun PermissionScreen(onRequest: () -> Unit) {
         Chip("CONSENTI", active = true, onClick = onRequest)
     }
 }
+
+private fun labText(d: LabDuration) = when (d) {
+    LabDuration.IMMEDIATE -> "immediato"
+    LabDuration.ONE_HOUR -> "1 ora"
+    LabDuration.ONE_DAY -> "24 ore"
+}
+
+/** Provisional settings (P4.4a); the real screen and the first-launch choice come in P4.4b. */
+@Composable
+private fun PrototypeSettings(settings: AppSettings, onDismiss: () -> Unit) {
+    var style by remember { mutableStateOf(settings.style) }
+    var lab by remember { mutableStateOf(settings.labDuration) }
+    var test by remember { mutableStateOf(settings.testRoll) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Impostazioni (provvisorie)") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Valgono dal prossimo rullino (o subito, se quello caricato è vuoto).", fontSize = 12.sp)
+                Chip("STILE: " + if (style == RollStyle.DISPOSABLE) "USA E GETTA" else "LIBERO", active = true) {
+                    style = if (style == RollStyle.DISPOSABLE) RollStyle.FREE else RollStyle.DISPOSABLE
+                    settings.style = style
+                }
+                Chip("LABORATORIO: " + labText(lab).uppercase(), active = true) {
+                    lab = LabDuration.entries[(lab.ordinal + 1) % LabDuration.entries.size]
+                    settings.labDuration = lab
+                }
+                Chip("RULLINO DI PROVA (3 SCATTI): " + if (test) "SÌ" else "NO", active = test) {
+                    test = !test
+                    settings.testRoll = test
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+    )
+}
+

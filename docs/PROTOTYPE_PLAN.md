@@ -428,7 +428,7 @@ Verifiche fatte: build, lint senza errori, 80 test unitari. **Da verificare sull
 
 **Esito:** P4.F2 **accettata dal PO** il 2026-12-20.
 
-## P4.4 — Rullino, laboratorio, impostazioni, interfaccia — proposta (in discussione)
+## P4.4 — Rullino, laboratorio, impostazioni, interfaccia — ✅ approvata (2026-12-20), con Room e WorkManager
 
 Riferimenti: F-001, F-005, F-006, F-007, F-009. Divisa in tre sotto-milestone verificabili una alla volta.
 
@@ -456,3 +456,36 @@ Riferimenti: F-001, F-005, F-006, F-007, F-009. Divisa in tre sotto-milestone ve
 - Si parte dai mockup C (`docs/mockups/ui_directions/`), che ti mostrerei aggiornati prima di implementarli.
 
 **Fuori da P4.4** (da pianificare dopo): controlli extra di F-004 (fotocamera frontale, grandangolo, tocco per mettere a fuoco, compensazione, autoscatto), ri-sviluppo con preset aggiornati.
+
+### P4.4a — stato: implementata (0.6.0-p4.4a), da verificare sull'S25
+
+**Funziona (build, lint senza errori, test unitari):**
+- **Rullino salvato in Room:** sopravvive alla chiusura dell'app. Contatore dal database, 27 scatti (3 con il rullino di prova).
+- **"Usa e getta":**
+  - pellicola bloccata dal primo scatto;
+  - foto private fino allo sviluppo (niente miniatura dell'ultima foto);
+  - "SVILUPPA ORA" con conferma;
+  - a rullino finito parte il laboratorio.
+- **Laboratorio:** WorkManager alla scadenza pubblica le foto in galleria e manda la notifica. Il permesso viene chiesto alla prima chiusura di un rullino. All'apertura dell'app, i rullini già scaduti vengono sviluppati comunque.
+- **"Libero":** foto subito in galleria, pellicola sempre cambiabile; a rullino finito ne parte uno nuovo.
+- **Schermata RULLINI:**
+  - in macchina: fotogrammi numerati, pieni se scattati;
+  - in laboratorio: tempo rimanente e orario;
+  - sviluppati: miniature.
+  Toccando una foto si apre il fotogramma: sviluppata, originale, dati di scatto e note del prototipo (metriche o flash, ancoraggio, tempo di sviluppo).
+- **Impostazioni provvisorie (⚙):** stile, durata del laboratorio (immediato / 1 h / 24 h), rullino di prova da 3 scatti.
+
+**Scelte di dettaglio:**
+- La copia privata della foto sviluppata viene cancellata dopo la pubblicazione: la foto resta quella in galleria. L'originale resta privato (F-007).
+- Database senza esportazione dello schema: va bene per il prototipo, serve prima della pubblicazione.
+- Le note del fotogramma sostituiscono, dopo lo sviluppo, la schermata di confronto dell'ultima foto (che in "Usa e getta" svelerebbe la foto).
+- Dipendenze aggiunte, tutte Apache 2.0: Room 2.8.5, WorkManager 2.11.2, plugin KSP 2.3.16 (solo in compilazione).
+
+**Non ancora verificato:** comportamento sul telefono (notifica ad app chiusa, foto in galleria con EXIF, tempi). Non ci sono test automatici del database (richiederebbero un emulatore o un'altra dipendenza).
+
+**Da verificare sull'S25:**
+1. Rullino di prova (⚙ → 3 scatti, laboratorio immediato): dopo 3 scatti le foto devono comparire in galleria e in RULLINI.
+2. Laboratorio di 1 ora con l'app chiusa: notifica e foto in galleria.
+3. "SVILUPPA ORA" a metà rullino.
+4. Pellicola bloccata dopo il primo scatto in "Usa e getta".
+5. Stile "Libero".

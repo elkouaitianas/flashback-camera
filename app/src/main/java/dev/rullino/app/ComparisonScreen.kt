@@ -149,3 +149,22 @@ private fun flashExposureText(shot: ShotResult): String {
         "ripiego: flash automatico −1,5 EV (" + (e.reason ?: "motivo sconosciuto") + ") · $time · $iso"
     }
 }
+
+/** Short text summary of a shot, kept with the frame and shown after development. */
+internal fun shotNotes(shot: ShotResult): String {
+    val r = shot.report
+    val lines = mutableListOf<String>()
+    if (shot.flashFired) {
+        lines += "Flash: " + flashExposureText(shot) +
+            (if (shot.flashMap != null) ", luce dal flash ${fmt(shot.flashFraction * 100.0)}%" else ", mappa generica")
+    } else if (r != null) {
+        lines += "ΔE ${fmt(r.deltaE)} · luminanza ${signed(r.luminanceStops)} stop · inquadratura ${fmt(r.framing * 100)}%"
+        shot.reportWithoutAnchor?.let { lines += "Senza ancoraggio: ΔE ${fmt(it.deltaE)}" }
+    } else {
+        lines += "Metriche non disponibili"
+    }
+    lines += "Ancoraggio: " + anchorText(shot.anchor)
+    lines += "Sviluppo: ${shot.developMillis} ms" + if (shot.filmEffect) "" else " · effetto spento"
+    return lines.joinToString("\n")
+}
+
