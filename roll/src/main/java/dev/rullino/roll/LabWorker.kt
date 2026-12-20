@@ -21,6 +21,8 @@ class LabWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         return try {
             RollRepository.get(applicationContext).completeLab(rollId)?.let { LabNotifier.ready(applicationContext, rollId, it) }
             Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (t: Throwable) {
             Result.retry()
         }

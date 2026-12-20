@@ -45,6 +45,10 @@ data class ShotResult(
     val flashExposure: FilmCamera.FlashExposure? = null,
     /** Frames exposed on the roll after this shot. */
     val exposed: Int = 0,
+    /** Style of the roll the frame went to: only "Libero" may show the photo at once. */
+    val rollStyle: RollStyle = RollStyle.DISPOSABLE,
+    /** The roll closed because this frame filled it (lab started), or null. */
+    val closedRoll: RollEntity? = null,
 )
 
 private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snapshot? =
@@ -108,17 +112,23 @@ suspend fun takeShot(
             flashFraction = developed.flashMap?.flashFraction ?: 0f,
             flashExposure = still.flashExposure,
         )
-        val added = repository.addFrame(
-            roll, photo, still.jpeg, preset.displayName, preset.iso,
-            appLabel = "Rullino (provvisorio) ${BuildConfigInfo.versionName(context)}",
-            flashFired = developed.flashFired,
-            notes = shotNotes(result),
-        )
-        photo.recycle()
+        val added = try {
+            repository.addFrame(
+                roll, photo, still.jpeg, preset.displayName, preset.iso,
+                appLabel = "Rullino (provvisorio) ${BuildConfigInfo.versionName(context)}",
+                flashFired = developed.flashFired,
+                notes = shotNotes(result),
+                presetId = preset.id,
+            )
+        } finally {
+            photo.recycle()
+        }
         result = result.copy(
             savedAt = added.frame.galleryLocation
-                ?: if (roll.style == RollStyle.DISPOSABLE) "privata fino allo sviluppo del rullino" else "privata",
+                ?: if (added.roll.style == RollStyle.DISPOSABLE) "privata fino allo sviluppo del rullino" else "privata",
             exposed = added.exposed,
+            rollStyle = added.roll.style,
+            closedRoll = added.closed,
         )
         result
     }

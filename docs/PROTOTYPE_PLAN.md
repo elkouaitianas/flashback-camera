@@ -489,3 +489,18 @@ Riferimenti: F-001, F-005, F-006, F-007, F-009. Divisa in tre sotto-milestone ve
 3. "SVILUPPA ORA" a metà rullino.
 4. Pellicola bloccata dopo il primo scatto in "Usa e getta".
 5. Stile "Libero".
+
+**Verifica indipendente (agente verificatore, 2026-12-20) e correzioni (0.6.1-p4.4a):**
+
+L'agente ha aggiunto 24 test di accettazione. Ha trovato questi difetti, tutti corretti:
+1. **Alto:** cambiando lo stile in "Libero" a metà di un rullino "Usa e getta", l'ultima foto diventava visibile. Ora vale lo stile del rullino caricato, non l'impostazione.
+2. Uno scatto finito subito dopo "Sviluppa ora" finiva in un rullino già chiuso e non veniva mai pubblicato. Ora va nel rullino caricato (o in uno nuovo). Durante la chiusura otturatore, pellicole e ⚙ sono disattivati.
+3. Nessun limite di capacità nel database: un rullino rimasto pieno poteva ricevere il 28° scatto. Ora il rullino si chiude da solo con l'ultimo scatto, e all'apertura dell'app un rullino pieno rimasto aperto viene chiuso.
+4. Cambiare pellicola durante il primo scatto mescolava le pellicole. Ora il primo fotogramma decide la pellicola del rullino.
+5. Uno sviluppo "immediato" fallito non veniva ripreso fino al riavvio dell'app. Ora riprova WorkManager dopo un minuto.
+6. Una foto privata mancante veniva contata nella notifica. Ora si contano solo le foto davvero in galleria.
+7. Minori: il worker non trattava la cancellazione come un errore da ripetere; la memoria della foto ora viene liberata anche in caso di errore.
+
+Resta, accettato per ora: se l'app si chiude proprio tra la copia in galleria e l'aggiornamento del database, una foto può comparire due volte. È un caso raro, da rivedere prima della pubblicazione.
+
+Test: 78, tutti superati (2 schermate, 4 di accettazione dell'app, 37 del motore, 35 del rullino).

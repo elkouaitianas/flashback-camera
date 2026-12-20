@@ -74,6 +74,7 @@ import androidx.core.content.ContextCompat
 import dev.rullino.roll.LabDuration
 import dev.rullino.roll.RollEntity
 import dev.rullino.roll.RollRepository
+import dev.rullino.roll.RollStatus
 import dev.rullino.roll.RollStyle
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -101,7 +102,12 @@ fun CameraScreen() {
     var showRolls by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(settings.style) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    LaunchedEffect(Unit) { repository.completeOverdue() }
+    LaunchedEffect(Unit) {
+        repository.defaultLab = settings.labDuration
+        repository.completeOverdue()
+    }
+    // The loaded roll's own style decides what may be shown, not the settings (F-005).
+    val rollStyle = loaded?.style ?: style
     LaunchedEffect(info) { if (info != null) { delay(5000); info = null } }
     var busy by remember { mutableStateOf(false) }
     var blink by remember { mutableStateOf(false) }
@@ -126,19 +132,35 @@ fun CameraScreen() {
     view.flashPreview = willFlash && effectOn
     DisposableEffect(Unit) { onDispose { processor.release() } }
 
-    /** Closes [roll] ("roll finished" or "Sviluppa ora"): lab for "Usa e getta" (F-005). */
-    suspend fun closeRoll(roll: RollEntity) {
-        if (roll.style == RollStyle.DISPOSABLE && Build.VERSION.SDK_INT >= 33 &&
+    /** Tells the user what happened to a closed roll; asks for the notification permission (F-005). */
+    fun announceClosed(closed: RollEntity) {
+        if (closed.style == RollStyle.DISPOSABLE && closed.status == RollStatus.LAB && Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        val closed = repository.close(roll.id, settings.labDuration) ?: return
+        val ready = closed.readyAt ?: 0L
         info = when {
-            roll.style == RollStyle.FREE -> "Rullino finito: ne carico uno nuovo."
-            closed.readyAt == null || closed.readyAt!! <= System.currentTimeMillis() -> "Rullino sviluppato: foto in galleria."
+            closed.style == RollStyle.FREE -> "Rullino finito: ne carico uno nuovo."
+            closed.status == RollStatus.DEVELOPED -> "Rullino sviluppato: foto in galleria."
+            ready <= System.currentTimeMillis() -> "Rullino in laboratorio: pronto tra pochi minuti."
             else -> "Rullino in laboratorio: pronto alle " +
-                SimpleDateFormat("HH:mm", Locale.ITALY).format(Date(closed.readyAt!!)) + ". Ti avviso con una notifica."
+                SimpleDateFormat("HH:mm", Locale.ITALY).format(Date(ready)) + ". Ti avviso con una notifica."
+        }
+    }
+
+    /** "Sviluppa ora": closes the loaded roll; the shutter is disabled meanwhile. */
+    fun developNow(roll: RollEntity) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                repository.close(roll.id, settings.labDuration)?.let { announceClosed(it) }
+            } catch (t: Throwable) {
+                error = "Sviluppo non riuscito: ${t.message ?: t}"
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -153,7 +175,7 @@ fun CameraScreen() {
                 val roll = repository.ensureLoaded(preset.id, settings.style, settings.capacity)
                 val shot = takeShot(context, camera, view, processor, preset, effectOn, repository, roll)
                 lastShot = shot
-                if (shot.exposed >= roll.capacity) closeRoll(roll)
+                shot.closedRoll?.let { announceClosed(it) }
             } catch (t: Throwable) {
                 error = "Scatto non riuscito: ${t.message ?: t}"
             } finally {
@@ -184,7 +206,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.4a · " + (if (style == RollStyle.DISPOSABLE) "Usa e getta: foto visibili dopo lo sviluppo" else "Libero: foto subito in galleria"),
+            "PROTOTIPO P4.4a · " + (if (rollStyle == RollStyle.DISPOSABLE) "Usa e getta: foto visibili dopo lo sviluppo" else "Libero: foto subito in galleria"),
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -250,7 +272,7 @@ fun CameraScreen() {
             }
         }
 
-        PresetStrip(preset) { p ->
+        PresetStrip(preset, enabled = !busy) { p ->
             scope.launch {
                 if (repository.changePreset(p.id, settings.style, settings.capacity)) {
                     preset = p
@@ -267,7 +289,7 @@ fun CameraScreen() {
             Chip("RULLINI", active = false) { showRolls = true }
             if (exposed > 0) Chip("SVILUPPA ORA", active = false, enabled = !busy) { confirmDevelop = true }
             Spacer(Modifier.weight(1f))
-            Chip("⚙", active = false) { showSettings = true }
+            Chip("⚙", active = false, enabled = !busy) { showSettings = true }
         }
 
         Spacer(Modifier.weight(1f))
@@ -286,7 +308,7 @@ fun CameraScreen() {
                     .clickable(enabled = !busy) { shoot() },
             )
             Box(Modifier.size(width = 104.dp, height = 76.dp), contentAlignment = Alignment.CenterEnd) {
-                lastShot?.takeIf { style == RollStyle.FREE }?.let { shot ->
+                lastShot?.takeIf { it.rollStyle == RollStyle.FREE }?.let { shot ->
                     Image(
                         shot.photoPreview.asImageBitmap(), "Ultima foto: confronto con il mirino",
                         Modifier.size(width = 54.dp, height = 72.dp).clip(RoundedCornerShape(4.dp))
@@ -316,7 +338,7 @@ fun CameraScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     confirmDevelop = false
-                    if (roll != null) scope.launch { closeRoll(roll) }
+                    if (roll != null) developNow(roll)
                 }) { Text("SVILUPPA") }
             },
             dismissButton = { TextButton(onClick = { confirmDevelop = false }) { Text("ANNULLA") } },
@@ -326,6 +348,7 @@ fun CameraScreen() {
         PrototypeSettings(settings, onDismiss = {
             showSettings = false
             style = settings.style
+            repository.defaultLab = settings.labDuration
             // An empty loaded roll follows the new settings at once.
             scope.launch { repository.changePreset(preset.id, settings.style, settings.capacity) }
         })
@@ -359,14 +382,14 @@ internal fun Chip(label: String, active: Boolean, enabled: Boolean = true, onCli
 }
 
 @Composable
-private fun PresetStrip(selected: FilmPreset, onSelect: (FilmPreset) -> Unit) {
+private fun PresetStrip(selected: FilmPreset, enabled: Boolean, onSelect: (FilmPreset) -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(top = 14.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(FilmPresets.all, key = { it.id }) { p ->
-            Chip(p.displayName.uppercase(), active = p == selected) { onSelect(p) }
+            Chip(p.displayName.uppercase(), active = p == selected, enabled = enabled) { onSelect(p) }
         }
     }
 }

@@ -51,9 +51,22 @@ class RollRepository internal constructor(
         true
     }
 
-    class Added(val frame: FrameEntity, val roll: RollEntity, val exposed: Int)
+    /** Lab duration used when a roll closes by itself (last frame exposed). Set from the settings. */
+    @Volatile var defaultLab: LabDuration = LabDuration.ONE_HOUR
 
-    /** Stores a developed shot on the loaded roll; in "Libero" it is published at once. */
+    /**
+     * [roll]: where the frame went (may differ from the roll passed to [addFrame]);
+     * [closed]: the roll was full and has been closed (lab started, or developed for "Libero").
+     */
+    class Added(val frame: FrameEntity, val roll: RollEntity, val exposed: Int, val closed: RollEntity? = null)
+
+    /**
+     * Stores a developed shot. The frame goes to [roll] if it is still loaded and not full,
+     * otherwise to the loaded roll (a new one if needed): a shot that ends after the roll was
+     * closed is never lost. [presetId] is the film the photo was developed with; on an empty
+     * roll it becomes the roll's film. "Libero" publishes at once (a failure is retried when the
+     * roll is developed). When the frame fills the roll, the roll is closed with [defaultLab].
+     */
     suspend fun addFrame(
         roll: RollEntity,
         photo: Bitmap,
@@ -63,18 +76,32 @@ class RollRepository internal constructor(
         appLabel: String,
         flashFired: Boolean,
         notes: String,
-    ): Added = withContext(Dispatchers.IO) { lock.withLock {
-        val stored = PhotoStore.storePrivate(app, photo, originalJpeg, presetName, iso, appLabel, "rolls/${roll.id}")
-        val number = dao.frameCount(roll.id) + 1
-        var frame = FrameEntity(
-            rollId = roll.id, number = number, takenAt = System.currentTimeMillis(),
-            presetId = roll.presetId, presetName = presetName, flashFired = flashFired,
-            privatePath = stored.developed.absolutePath, originalPath = stored.original.absolutePath, notes = notes,
-        )
-        frame = frame.copy(id = dao.insertFrame(frame))
-        if (roll.style == RollStyle.FREE) frame = publishFrame(frame)
-        Added(frame, roll, number)
-    } }
+        presetId: String = roll.presetId,
+    ): Added {
+        val added = withContext(Dispatchers.IO) { lock.withLock {
+            var target = dao.roll(roll.id)?.takeIf { it.status == RollStatus.LOADED && !RollRules.isFull(dao.frameCount(it.id), it.capacity) }
+                ?: dao.loadedRoll()?.takeIf { !RollRules.isFull(dao.frameCount(it.id), it.capacity) }
+                ?: RollEntity(presetId = presetId, style = roll.style, capacity = roll.capacity, loadedAt = System.currentTimeMillis())
+                    .let { it.copy(id = dao.insertRoll(it)) }
+            val exposedBefore = dao.frameCount(target.id)
+            if (exposedBefore == 0 && target.presetId != presetId) {
+                // The film actually used wins on an empty roll (the strip may have changed mid-shot).
+                target = target.copy(presetId = presetId).also { dao.updateRoll(it) }
+            }
+            val stored = PhotoStore.storePrivate(app, photo, originalJpeg, presetName, iso, appLabel, "rolls/${target.id}")
+            val number = exposedBefore + 1
+            var frame = FrameEntity(
+                rollId = target.id, number = number, takenAt = System.currentTimeMillis(),
+                presetId = presetId, presetName = presetName, flashFired = flashFired,
+                privatePath = stored.developed.absolutePath, originalPath = stored.original.absolutePath, notes = notes,
+            )
+            frame = frame.copy(id = dao.insertFrame(frame))
+            if (target.style == RollStyle.FREE) frame = runCatching { publishFrame(frame) }.getOrDefault(frame)
+            Added(frame, target, number)
+        } }
+        if (!RollRules.isFull(added.exposed, added.roll.capacity)) return added
+        return Added(added.frame, added.roll, added.exposed, close(added.roll.id, defaultLab))
+    }
 
     /**
      * Closes the loaded roll ("roll finished" or "Sviluppa ora"). "Usa e getta" goes to the lab
@@ -90,33 +117,42 @@ class RollRepository internal constructor(
         }
         val delay = RollRules.remaining(System.currentTimeMillis(), closed.readyAt ?: 0L)
         if (delay == 0L) {
-            completeLab(rollId)
+            // Immediate: develop now; if that fails, WorkManager retries shortly.
+            if (runCatching { completeLab(rollId) }.isFailure) scheduleLab(rollId, RETRY_DELAY_MS)
         } else {
-            val request = OneTimeWorkRequestBuilder<LabWorker>()
-                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-                .setInputData(Data.Builder().putLong(LabWorker.KEY_ROLL, rollId).build())
-                .build()
-            WorkManager.getInstance(app).enqueueUniqueWork("lab-$rollId", ExistingWorkPolicy.KEEP, request)
+            scheduleLab(rollId, delay)
         }
         return dao.roll(rollId)
     }
 
+    private fun scheduleLab(rollId: Long, delayMs: Long) {
+        val request = OneTimeWorkRequestBuilder<LabWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setInputData(Data.Builder().putLong(LabWorker.KEY_ROLL, rollId).build())
+            .build()
+        WorkManager.getInstance(app).enqueueUniqueWork("lab-$rollId", ExistingWorkPolicy.KEEP, request)
+    }
+
     /**
      * End of the lab: publishes every frame of the roll and marks it developed. Safe to call
-     * twice (frames already published are skipped). Returns the number of photos, or null when
-     * the roll was not in the lab.
+     * twice (frames already published are skipped). Returns the number of photos now in the
+     * gallery, or null when the roll was not in the lab.
      */
     suspend fun completeLab(rollId: Long): Int? = withContext(Dispatchers.IO) { lock.withLock {
         val roll = dao.roll(rollId) ?: return@withContext null
         if (roll.status != RollStatus.LAB) return@withContext null
-        val frames = dao.frames(rollId)
-        for (f in frames) if (f.galleryUri == null) publishFrame(f)
+        val frames = dao.frames(rollId).map { if (it.galleryUri == null) publishFrame(it) else it }
         dao.updateRoll(roll.copy(status = RollStatus.DEVELOPED, developedAt = System.currentTimeMillis()))
-        frames.size
+        // Frames whose private photo is missing are not counted as developed photos.
+        frames.count { it.galleryUri != null }
     } }
 
-    /** Safety net when the app opens: rolls whose lab time is over are developed now. */
+    /**
+     * Safety net when the app opens: a full roll left loaded (process killed before closing) is
+     * closed, and rolls whose lab time is over are developed now.
+     */
     suspend fun completeOverdue(): List<Pair<Long, Int>> {
+        dao.loadedRoll()?.let { if (RollRules.isFull(dao.frameCount(it.id), it.capacity)) close(it.id, defaultLab) }
         val now = System.currentTimeMillis()
         return dao.rollsInLab().filter { (it.readyAt ?: 0L) <= now }
             .mapNotNull { r -> completeLab(r.id)?.let { r.id to it } }
@@ -134,6 +170,9 @@ class RollRepository internal constructor(
     }
 
     companion object {
+        /** Retry of a failed immediate development. */
+        const val RETRY_DELAY_MS = 60_000L
+
         // Holds the application context only.
         @android.annotation.SuppressLint("StaticFieldLeak")
         @Volatile private var instance: RollRepository? = null

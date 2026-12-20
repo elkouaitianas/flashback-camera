@@ -13,8 +13,8 @@ android {
         applicationId = "dev.rullino.prototype"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.6.0-p4.4a"
+        versionCode = 10
+        versionName = "0.6.1-p4.4a"
     }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
