@@ -414,3 +414,14 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 
 Verifiche fatte: build, lint senza errori, 80 test unitari. **Da verificare sull'S25:** che compaia "tempo fisso con LED"; resa del fondo e del soggetto a 1–2 m; potenza della torcia; assenza di immagini doppie; ritardo dello scatto.
 
+
+**Prova sull'S25 della 0.5.1 (2026-12-20), 4 scatti col flash:**
+- Tutti gli scatti hanno usato il **tempo fisso con LED** (1/100 s, ISO 802, cioè il massimo di 800 arrotondato dal telefono). Il ripiego non è mai servito.
+- **Fondo:** molto più scuro della 0.5.0. Anche in una stanza illuminata (finestra e luce accesa nel mirino) l'ambiente cade quasi nel nero.
+- **Soggetto:** a 0,5–1,5 m è ben illuminato dalla torcia, con colori caldi e pelle naturale. Le immagini doppie della 0.5.0 sono sparite.
+- **Mappa del flash:** pulita (soggetto bianco, fondo nero), luce dal flash 79–88%.
+- **Restano:**
+  - oggetti molto vicini (bordo del tavolo) un po' bruciati;
+  - alcune foto morbide, forse per la messa a fuoco ravvicinata o il movimento della mano, da capire;
+  - l'ISO tocca sempre il tetto, quindi in queste scene il tetto decide l'esposizione.
+- Da raccogliere: giudizio del PO sulla resa e sul ritardo dello scatto (~0,3–1 s con la torcia).
