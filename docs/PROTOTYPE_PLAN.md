@@ -425,3 +425,5 @@ Verifiche fatte: build, lint senza errori, 80 test unitari. **Da verificare sull
   - alcune foto morbide, forse per la messa a fuoco ravvicinata o il movimento della mano, da capire;
   - l'ISO tocca sempre il tetto, quindi in queste scene il tetto decide l'esposizione.
 - Da raccogliere: giudizio del PO sulla resa e sul ritardo dello scatto (~0,3–1 s con la torcia).
+
+**Esito:** P4.F2 **accettata dal PO** il 2026-12-20.
