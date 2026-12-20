@@ -427,3 +427,32 @@ Verifiche fatte: build, lint senza errori, 80 test unitari. **Da verificare sull
 - Da raccogliere: giudizio del PO sulla resa e sul ritardo dello scatto (~0,3–1 s con la torcia).
 
 **Esito:** P4.F2 **accettata dal PO** il 2026-12-20.
+
+## P4.4 — Rullino, laboratorio, impostazioni, interfaccia — proposta (in discussione)
+
+Riferimenti: F-001, F-005, F-006, F-007, F-009. Divisa in tre sotto-milestone verificabili una alla volta.
+
+### P4.4a — Rullino e laboratorio
+- **Rullino salvato sul telefono:** preset (= pellicola), stile, stato (in uso / in laboratorio / sviluppato), fotogrammi con data, ora, preset, flash e percorsi dei file. Sopravvive alla chiusura dell'app.
+- **27 scatti** (F-006). Contatore che scala; in "Usa e getta" il preset è bloccato finché il rullino non è finito.
+- **Foto nascoste fino allo sviluppo** (F-005, F-007): ogni foto viene sviluppata subito dopo lo scatto, come oggi, ma resta privata.
+- **"Sviluppa ora"** chiude il rullino in anticipo. Al rullino finito o chiuso parte il **laboratorio**: default 1 ora (immediato / 1 h / 24 h nelle impostazioni). Alla fine arrivano la notifica e la pubblicazione in galleria, nell'album dell'app.
+- **Schermata Rullino** semplice: rullino in corso (solo fotogrammi numerati, senza immagini), rullini in laboratorio (tempo rimanente), rullini sviluppati (foto). Da una foto: confronto originale / elaborata e, nel prototipo, la scheda delle metriche.
+- **Stile "Libero"** (solo come interruttore provvisorio, il primo avvio arriva in P4.4b): foto subito in galleria, preset cambiabile.
+- **Scelte tecniche proposte:**
+  - **Room** (Apache 2.0) per il rullino. Alternativa: un file JSON per rullino con `org.json`, già in Android, senza dipendenze ma con più codice a mano.
+  - **WorkManager** (Apache 2.0) per la fine del laboratorio anche ad app chiusa (notifica + pubblicazione). Alternativa: `AlarmManager` di Android, senza dipendenze ma da gestire a mano su riavvio e risparmio energetico.
+  - Permesso notifiche (Android 13+) chiesto alla prima chiusura di un rullino.
+- **Test:** unitari sulle regole del rullino e sui tempi del laboratorio; sull'S25: rullino breve (impostazione di prova da 3 scatti), app chiusa durante il laboratorio, notifica, foto in galleria con EXIF.
+
+### P4.4b — Impostazioni e primo avvio
+- Primo avvio: scelta dello stile "Usa e getta" / "Libero" (F-006).
+- Impostazioni: stile, durata del laboratorio, data stampata, conservazione degli originali (sempre / eliminali dopo N giorni / mai, F-007), sezione "prototipo" (metriche, rullino di prova corto).
+
+### P4.4c — Interfaccia "analogico tattile" (F-009)
+- Contatore meccanico a cifre, scheda del rullino caricato, otturatore riconoscibile, suono e vibrazione.
+- Rullino come provino a contatto (perforazioni, numeri di fotogramma), stato "in laboratorio" animato.
+- Palette e caratteri propri. Eventuali caratteri solo con licenza permissiva (es. SIL OFL), da verificare prima.
+- Si parte dai mockup C (`docs/mockups/ui_directions/`), che ti mostrerei aggiornati prima di implementarli.
+
+**Fuori da P4.4** (da pianificare dopo): controlli extra di F-004 (fotocamera frontale, grandangolo, tocco per mettere a fuoco, compensazione, autoscatto), ri-sviluppo con preset aggiornati.

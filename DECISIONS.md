@@ -234,7 +234,9 @@ Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni
 
 ## In discussione
 
-(nessuna)
+### M-P4.4 — Rullino, laboratorio, impostazioni, interfaccia — 🟡 IN DISCUSSIONE (2026-12-20)
+Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (P4.4a rullino e laboratorio, P4.4b impostazioni e primo avvio, P4.4c interfaccia "analogico tattile"). Due nuove dipendenze Apache 2.0 da approvare (WorkManager, Room); in alternativa, solo componenti già inclusi in Android.
+
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -289,7 +291,7 @@ Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
-- 2026-12-20: **P4.F2 verificata sull'S25 (0.5.1) e accettata dal PO.** Tutti gli scatti col flash a tempo fisso con LED (1/100 s, ISO 802), nessun ripiego, fondo scuro, niente immagini doppie. Restano note minori: oggetti molto vicini bruciati e qualche foto morbida da capire. Il PO non si è ancora espresso sul ritardo dello scatto e sulla scritta "⚡ flash" nel mirino.
+- 2026-12-20: **P4.F2 verificata sull'S25 (0.5.1) e accettata dal PO.** Tutti gli scatti col flash a tempo fisso con LED (1/100 s, ISO 802), nessun ripiego, fondo scuro, niente immagini doppie. Restano note minori: oggetti molto vicini bruciati e qualche foto morbida da capire. Il PO considera accettabili il ritardo dello scatto e la scritta "⚡ flash" nel mirino.
 
 - 2026-12-20: **F-008b approvata** (opzione A, tempo fisso col LED, con ripiego automatico su B, compensazione −1,5 EV). Implementata in 0.5.1-p4.f2 insieme alla correzione dell'ancoraggio sugli scatti mossi. Da provare sull'S25.
 
