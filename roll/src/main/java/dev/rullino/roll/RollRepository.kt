@@ -18,9 +18,14 @@ import kotlinx.coroutines.sync.withLock
  * Rolls and frames (P4.4a): loading a roll, adding shots, closing it, the lab wait and the
  * publication to the gallery. One instance per process; all writes are serialized.
  */
-class RollRepository private constructor(context: Context) {
+class RollRepository internal constructor(
+    context: Context,
+    database: RollDatabase,
+    /** Copies a developed photo to the gallery; replaceable in tests. */
+    private val publisher: (Context, File, String) -> PhotoStore.Published = PhotoStore::publish,
+) {
     private val app = context.applicationContext
-    private val dao = RollDatabase.get(app).rolls()
+    private val dao = database.rolls()
     private val lock = Mutex()
 
     fun observeRolls(): Flow<List<RollWithFrames>> = dao.observeRolls()
@@ -121,7 +126,7 @@ class RollRepository private constructor(context: Context) {
         val path = frame.privatePath ?: return frame
         val file = File(path)
         if (!file.exists()) return frame
-        val published = PhotoStore.publish(app, file, file.nameWithoutExtension)
+        val published = publisher(app, file, file.nameWithoutExtension)
         val updated = frame.copy(privatePath = null, galleryUri = published.uri, galleryLocation = published.location)
         dao.updateFrame(updated)
         file.delete()
@@ -134,7 +139,12 @@ class RollRepository private constructor(context: Context) {
         @Volatile private var instance: RollRepository? = null
 
         fun get(context: Context): RollRepository = instance ?: synchronized(this) {
-            instance ?: RollRepository(context).also { instance = it }
+            instance ?: RollRepository(context, RollDatabase.get(context)).also { instance = it }
+        }
+
+        /** Tests: makes [get] (also used by [LabWorker]) return [repository]. */
+        internal fun replaceInstanceForTest(repository: RollRepository?) {
+            instance = repository
         }
     }
 }

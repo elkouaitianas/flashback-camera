@@ -235,6 +235,14 @@ Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni
 ### M-P4.4 — Rullino, laboratorio, impostazioni, interfaccia — ✅ APPROVATA (2026-12-20)
 Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (P4.4a rullino e laboratorio, P4.4b impostazioni e primo avvio, P4.4c interfaccia "analogico tattile"). Approvate anche le due nuove dipendenze Apache 2.0: **Room** (rullini) e **WorkManager** (fine del laboratorio ad app chiusa). Si parte da P4.4a.
 
+### T-001 — Test automatici e verifica indipendente — ✅ APPROVATA (2026-12-20)
+- **Robolectric** (MIT): fa girare il codice Android in test sul computer di sviluppo. Usato per database, laboratorio con WorkManager e pubblicazione.
+- **Roborazzi** (Apache 2.0): immagini delle schermate Compose, salvate in `app/src/test/screenshots`. `verifyRoborazziDebug` fallisce se una schermata cambia senza volerlo.
+- Entrambe sono dipendenze **solo di test**, non finiscono nell'app. Insieme a loro: `androidx.test`, `work-testing` e `compose-ui-test` (Apache 2.0).
+- **Agente verificatore:** a ogni milestone un agente separato legge solo i requisiti approvati, controlla codice e test e scrive un rapporto. Non conosce le scelte di chi ha scritto il codice. Una volta per milestone.
+- Per scaricare i file grandi di Maven Central, la rete della sessione ora permette anche `gcp.mirrors.maven.org`, il mirror ufficiale di Maven Central.
+- **Non coperto:** fotocamera, flash e GPU reali. Restano le prove sull'S25. Il collegamento diretto del telefono (opzione 3) non è stato scelto per ora.
+
 ## In discussione
 
 (nessuna)
@@ -292,6 +300,8 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-20: **T-001 approvata** (Robolectric, Roborazzi, agente verificatore).
+
 - 2026-12-20: **P4.4a implementata** (0.6.0-p4.4a): rullino in Room, laboratorio con WorkManager e notifica, schermata Rullini, impostazioni provvisorie. Da verificare sull'S25.
 
 - 2026-12-20: **P4.4 approvata** (tre sotto-milestone, Room e WorkManager). Inizio di P4.4a.

@@ -78,7 +78,13 @@ fun RollsScreen(repository: RollRepository, onClose: () -> Unit) {
     }
     var open by remember { mutableStateOf<Pair<RollWithFrames, FrameEntity>?>(null) }
     BackHandler { if (open != null) open = null else onClose() }
+    RollsContent(rolls, now, onClose) { r, f -> open = r to f }
+    open?.let { (r, f) -> FrameScreen(r, f) { open = null } }
+}
 
+/** The list itself, without data loading (also used by the screenshot tests). */
+@Composable
+internal fun RollsContent(rolls: List<RollWithFrames>, now: Long, onClose: () -> Unit, onOpen: (RollWithFrames, FrameEntity) -> Unit) {
     Column(Modifier.fillMaxSize().background(Body).safeDrawingPadding().padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("RULLINI", color = Cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -87,10 +93,9 @@ fun RollsScreen(repository: RollRepository, onClose: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         if (rolls.isEmpty()) Text("Nessun rullino: scatta la prima foto.", color = Muted, fontSize = 14.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(rolls, key = { it.roll.id }) { r -> RollCard(r, now) { f -> open = r to f } }
+            items(rolls, key = { it.roll.id }) { r -> RollCard(r, now) { f -> onOpen(r, f) } }
         }
     }
-    open?.let { (r, f) -> FrameScreen(r, f) { open = null } }
 }
 
 @Composable
