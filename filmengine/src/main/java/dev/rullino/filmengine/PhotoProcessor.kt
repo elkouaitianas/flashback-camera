@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.opengl.GLES30
 import android.os.SystemClock
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -39,6 +40,8 @@ class PhotoProcessor {
         val flashFired: Boolean? = false,
         /** Effect-free viewfinder frame at the shutter, [FLASH_MAP_WIDTH] wide, for the flash map. */
         val flashReference: Bitmap? = null,
+        /** Flash shot taken with a fixed short exposure (F-008b): ambient already darkened. */
+        val flashFixedExposure: Boolean = false,
     )
 
     data class Result(
@@ -114,7 +117,8 @@ class PhotoProcessor {
             !flashFired -> FlashLayer.None
             flashMap != null -> {
                 flashTexture = FilmRenderer.createFlashMapTexture(flashMap.width, flashMap.height, flashMap.toTextureBytes())
-                FlashLayer.Map(flashTexture)
+                // Fixed short exposure (F-008b): the camera already darkened the ambient light.
+                FlashLayer.Map(flashTexture, if (req.flashFixedExposure) 0f else FlashStyle.AMBIENT_DROP_STOPS)
             }
             // Flash fired but no viewfinder frame: fall back to the generic map.
             else -> FlashLayer.Preview
@@ -133,8 +137,18 @@ class PhotoProcessor {
             }
         }
 
-        // 4. Chromatic anchoring (disabled automatically when not comparable).
-        val anchor = if (comparable) {
+        // 4. Chromatic anchoring (disabled automatically when not comparable). A badly matched
+        //    pair (camera moved between viewfinder frame and photo) would fit wrong colours, so
+        //    anchoring is skipped when the framing overlap is too low.
+        val anchorFraming = if (comparable) {
+            val (dx, dy) = ConsistencyMetrics.bestShift(Bitmaps.pixels(ref!!), Bitmaps.pixels(stillSmall!!), smallW, smallH, smallW / 12)
+            (1.0 - abs(dx).toDouble() / smallW) * (1.0 - abs(dy).toDouble() / smallH)
+        } else {
+            1.0
+        }
+        val anchor = if (comparable && anchorFraming < ANCHOR_MIN_FRAMING) {
+            ColorAnchor.Result(ColorAnchor.IDENTITY.copyOf(), ColorAnchor.Method.MISFRAMED, 0)
+        } else if (comparable) {
             val w2 = smallW / 2
             val h2 = smallH / 2
             ColorAnchor.estimate(
@@ -188,6 +202,8 @@ class PhotoProcessor {
     companion object {
         /** Width of the small images used for anchoring and metrics (height follows the aspect). */
         const val SMALL_WIDTH = 96
+        /** Below this framing overlap the viewfinder frame and the photo are not the same picture. */
+        const val ANCHOR_MIN_FRAMING = 0.95
         /** Width of the image pair used for the flash map (finer than the metrics images). */
         const val FLASH_MAP_WIDTH = 192
         private const val STRIPE_ROWS = 256

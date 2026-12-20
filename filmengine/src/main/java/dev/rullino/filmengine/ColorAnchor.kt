@@ -12,7 +12,8 @@ import kotlin.math.abs
 object ColorAnchor {
     val IDENTITY = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
 
-    enum class Method { MATRIX, GAINS, IDENTITY }
+    /** IDENTITY: too few usable samples. MISFRAMED: skipped, viewfinder frame and photo do not match. */
+    enum class Method { MATRIX, GAINS, IDENTITY, MISFRAMED }
 
     /** [matrix] is column-major (GLSL mat3): out = M * in. */
     data class Result(val matrix: FloatArray, val method: Method, val samples: Int)

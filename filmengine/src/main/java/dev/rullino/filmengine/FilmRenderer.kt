@@ -125,7 +125,7 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, (flash as? FlashLayer.Map)?.texture ?: blackTexture)
         GLES30.glUniform1i(u("uFlashMap"), 4)
         GLES30.glUniform1i(u("uFlash"), when (flash) { FlashLayer.None -> 0; is FlashLayer.Map -> 1; FlashLayer.Preview -> 2 })
-        val drop = 2f.pow(-FlashStyle.AMBIENT_DROP_STOPS)
+        val drop = 2f.pow(-((flash as? FlashLayer.Map)?.ambientDropStops ?: FlashStyle.AMBIENT_DROP_STOPS))
         val tint = FlashStyle.AMBIENT_TINT
         GLES30.glUniform3f(u("uFlashAmbient"), tint.r * drop, tint.g * drop, tint.b * drop)
         val boost = if (flash == FlashLayer.Preview) FlashStyle.PREVIEW_SUBJECT_BOOST_STOPS else 0f

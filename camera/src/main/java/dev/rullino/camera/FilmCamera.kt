@@ -6,7 +6,16 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.camera2Interop
+import dev.rullino.filmengine.FlashStyle
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import android.util.Rational
@@ -50,13 +59,28 @@ class FilmCamera(private val context: Context) {
      * A captured still: JPEG bytes as delivered, with the ViewPort crop and the upright rotation.
      * [flashFired] comes from the JPEG's EXIF (null when the tag is missing).
      */
-    class Still(
+    data class Still(
         val jpeg: ByteArray,
         val cropRect: Rect,
         val rotationDegrees: Int,
         val width: Int,
         val height: Int,
         val flashFired: Boolean?,
+        /** How a flash shot was exposed (null without flash). */
+        val flashExposure: FlashExposure? = null,
+    )
+
+    /**
+     * F-008b. [fixed]: true = fixed short exposure with the LED on (the camera darkens the
+     * background itself); false = fallback, automatic exposure with the camera's flash and
+     * exposure compensation, for the [reason] given.
+     * [exposureNs]/[iso] are what the camera reported for the photo, when known.
+     */
+    class FlashExposure(
+        val fixed: Boolean,
+        val exposureNs: Long?,
+        val iso: Int?,
+        val reason: String? = null,
     )
 
     /** Flash control (F-004 / F-008). */
@@ -72,6 +96,15 @@ class FilmCamera(private val context: Context) {
 
     /** AE reports that a still would need the flash (AUTO mode), from the preview's capture results. */
     @Volatile private var flashRequired = false
+
+    /** Last automatic exposure of the preview (time ns, ISO): the ambient light measurement. */
+    @Volatile private var ambient: Pair<Long, Int>? = null
+
+    /** While a fixed-exposure flash shot is being prepared: receives every preview result. */
+    @Volatile private var resultWatcher: ((TotalCaptureResult) -> Unit)? = null
+
+    /** Result of the last still request, for checking what the camera really did. */
+    @Volatile private var lastStillResult: TotalCaptureResult? = null
 
     /** Called on the main thread when [willFlash] may have changed. */
     var onFlashChange: ((Boolean) -> Unit)? = null
@@ -98,6 +131,11 @@ class FilmCamera(private val context: Context) {
     private fun watchAeState(builder: Preview.Builder) {
         Camera2Interop.Extender(builder).setSessionCaptureCallback(object : CameraCaptureSession.CaptureCallback() {
             override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+                resultWatcher?.let { it(result); return }
+                if (result.get(CaptureResult.CONTROL_AE_MODE) == CameraMetadata.CONTROL_AE_MODE_OFF) return
+                val time = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+                val iso = result.get(CaptureResult.SENSOR_SENSITIVITY)
+                if (time != null && iso != null) ambient = time to iso
                 val state = result.get(CaptureResult.CONTROL_AE_STATE) ?: return
                 val required = state == CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED
                 if (required != flashRequired) {
@@ -122,6 +160,13 @@ class FilmCamera(private val context: Context) {
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                     .setJpegQuality(98)
                     .setFlashMode(flash.toCameraX())
+                    .camera2Interop {
+                        setStillCaptureCallback({ it.run() }, object : CameraCaptureSession.CaptureCallback() {
+                            override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+                                lastStillResult = result
+                            }
+                        })
+                    }
                     .setResolutionSelector(
                         ResolutionSelector.Builder()
                             .setAspectRatioStrategy(ratio43)
@@ -156,7 +201,9 @@ class FilmCamera(private val context: Context) {
 
     /**
      * Shoots. Without flash, AE/AWB are locked first so the photo keeps the viewfinder's exposure
-     * and colour; when the flash will fire the lock is skipped (it would fight the pre-flash).
+     * and colour. With flash (F-008b) the shot uses a fixed short exposure with the LED on, when
+     * the camera supports manual exposure and confirms it; otherwise it falls back to the camera's
+     * own flash with negative exposure compensation.
      */
     @OptIn(ExperimentalCamera2Interop::class)
     suspend fun capture(): Still {
@@ -169,21 +216,131 @@ class FilmCamera(private val context: Context) {
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
                 .build()
             runCatching { control.addCaptureRequestOptions(lock).await() }
+            try {
+                return takeStill(capture)
+            } finally {
+                runCatching { control.clearCaptureRequestOptions().await() }
+            }
+        }
+        val plan = fixedFlashPlan(cam)
+        if (plan.exposureNs != null && plan.iso != null) {
+            val fixed = tryFixedFlash(capture, control, plan.exposureNs, plan.iso)
+            if (fixed != null) return fixed
+            return compensatedFlash(cam, capture, control, "il telefono non ha confermato l'esposizione manuale")
+        }
+        return compensatedFlash(cam, capture, control, plan.reason)
+    }
+
+    private class FlashPlan(val exposureNs: Long?, val iso: Int?, val reason: String?)
+
+    /**
+     * Fixed exposure for a flash shot: [FLASH_EXPOSURE_NS], and the ISO that puts ambient light
+     * [FlashStyle.AMBIENT_DROP_STOPS] below the preview's automatic exposure, capped at
+     * [FLASH_MAX_ISO] (in the dark the LED, not the ISO, must light the subject).
+     */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun fixedFlashPlan(cam: Camera): FlashPlan {
+        val info = Camera2CameraInfo.from(cam.cameraInfo)
+        val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) ?: intArrayOf()
+        if (CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR !in caps) {
+            return FlashPlan(null, null, "esposizione manuale non supportata")
+        }
+        if (info.getCameraCharacteristic(CameraCharacteristics.FLASH_INFO_AVAILABLE) != true) {
+            return FlashPlan(null, null, "nessun flash")
+        }
+        val timeRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val (ambientNs, ambientIso) = ambient ?: return FlashPlan(null, null, "luce ambiente non misurata")
+        if (timeRange == null || isoRange == null) return FlashPlan(null, null, "limiti del sensore sconosciuti")
+        val t = FLASH_EXPOSURE_NS.coerceIn(timeRange.lower, timeRange.upper)
+        val ambientIsoAtT = ambientNs.toDouble() * ambientIso / t * 2.0.pow(-FlashStyle.AMBIENT_DROP_STOPS.toDouble())
+        val iso = ambientIsoAtT.coerceAtMost(FLASH_MAX_ISO.toDouble()).roundToInt().coerceIn(isoRange.lower, isoRange.upper)
+        return FlashPlan(t, iso, null)
+    }
+
+    /**
+     * AE off at [exposureNs]/[iso], LED as torch, on preview and still alike (Camera2 options set
+     * through CameraX apply to both). The still is taken only after the preview results show the
+     * camera really applied them; null (nothing taken) otherwise.
+     */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private suspend fun tryFixedFlash(capture: ImageCapture, control: Camera2CameraControl, exposureNs: Long, iso: Int): Still? {
+        val confirmed = CompletableDeferred<Unit>()
+        var matching = 0
+        resultWatcher = { r ->
+            val ok = r.get(CaptureResult.CONTROL_AE_MODE) == CameraMetadata.CONTROL_AE_MODE_OFF &&
+                r.get(CaptureResult.FLASH_STATE) == CameraMetadata.FLASH_STATE_FIRED &&
+                (r.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0L).let { kotlin.math.abs(it - exposureNs) <= exposureNs / 5 }
+            matching = if (ok) matching + 1 else 0
+            if (matching >= SETTLE_FRAMES) confirmed.complete(Unit)
+        }
+        // CameraX must not run its own flash sequence on top of ours.
+        capture.flashMode = ImageCapture.FLASH_MODE_OFF
+        val options = CaptureRequestOptions.Builder()
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+            .setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposureNs)
+            .setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+            .setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, maxOf(exposureNs, FRAME_DURATION_NS))
+            .setCaptureRequestOption(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
+            .build()
+        try {
+            runCatching { control.addCaptureRequestOptions(options).await() }
+            if (withTimeoutOrNull(CONFIRM_TIMEOUT_MS) { confirmed.await() } == null) return null
+            resultWatcher = null
+            val still = takeStill(capture)
+            val r = lastStillResult
+            val time = r?.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+            val stillIso = r?.get(CaptureResult.SENSOR_SENSITIVITY)
+            // The flash is ours: EXIF may not report a torch as "fired".
+            return still.copy(flashFired = true, flashExposure = FlashExposure(true, time, stillIso))
+        } finally {
+            resultWatcher = null
+            runCatching { control.clearCaptureRequestOptions().await() }
+            capture.flashMode = flash.toCameraX()
+        }
+    }
+
+    /** Fallback (option B): the camera's own flash with [FLASH_COMPENSATION_EV] of exposure compensation. */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private suspend fun compensatedFlash(cam: Camera, capture: ImageCapture, control: Camera2CameraControl, reason: String?): Still {
+        val state = cam.cameraInfo.exposureState
+        if (state.isExposureCompensationSupported) {
+            val step = state.exposureCompensationStep.toFloat()
+            val index = (FLASH_COMPENSATION_EV / step).roundToInt()
+                .coerceIn(state.exposureCompensationRange.lower, state.exposureCompensationRange.upper)
+            val options = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, index)
+                .build()
+            runCatching { control.addCaptureRequestOptions(options).await() }
         }
         try {
-            val image = suspendCancellableCoroutine<ImageProxy> { cont ->
-                capture.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
-                    override fun onCaptureSuccess(image: ImageProxy) = cont.resume(image)
-                    override fun onError(exception: ImageCaptureException) = cont.resumeWithException(exception)
-                })
-            }
-            return image.use {
-                val buffer = it.planes[0].buffer
-                val bytes = ByteArray(buffer.remaining()).also { b -> buffer.get(b) }
-                Still(bytes, Rect(it.cropRect), it.imageInfo.rotationDegrees, it.width, it.height, flashFired(bytes))
-            }
+            val still = takeStill(capture)
+            val r = lastStillResult
+            return still.copy(
+                flashExposure = FlashExposure(
+                    false,
+                    r?.get(CaptureResult.SENSOR_EXPOSURE_TIME),
+                    r?.get(CaptureResult.SENSOR_SENSITIVITY),
+                    reason,
+                ),
+            )
         } finally {
             runCatching { control.clearCaptureRequestOptions().await() }
+        }
+    }
+
+    private suspend fun takeStill(capture: ImageCapture): Still {
+        lastStillResult = null
+        val image = suspendCancellableCoroutine<ImageProxy> { cont ->
+            capture.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) = cont.resume(image)
+                override fun onError(exception: ImageCaptureException) = cont.resumeWithException(exception)
+            })
+        }
+        return image.use {
+            val buffer = it.planes[0].buffer
+            val bytes = ByteArray(buffer.remaining()).also { b -> buffer.get(b) }
+            Still(bytes, Rect(it.cropRect), it.imageInfo.rotationDegrees, it.width, it.height, flashFired(bytes))
         }
     }
 
@@ -192,6 +349,19 @@ class FilmCamera(private val context: Context) {
         val value = ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_FLASH, -1)
         if (value < 0) null else value and 1 == 1
     }.getOrNull()
+
+    companion object {
+        /** F-008b: fixed exposure time of a flash shot (1/100 s, like a disposable). */
+        const val FLASH_EXPOSURE_NS = 10_000_000L
+        /** ISO cap for flash shots: in the dark the background goes black, the LED lights the subject. */
+        const val FLASH_MAX_ISO = 800
+        /** Fallback: exposure compensation with the camera's own flash. */
+        const val FLASH_COMPENSATION_EV = -1.5f
+        private const val FRAME_DURATION_NS = 33_333_333L
+        /** Consecutive preview frames with the fixed exposure applied before the still (LED ramp-up). */
+        private const val SETTLE_FRAMES = 3
+        private const val CONFIRM_TIMEOUT_MS = 1500L
+    }
 
     private suspend fun <T> ListenableFuture<T>.await(): T = suspendCancellableCoroutine { cont ->
         addListener({

@@ -139,6 +139,10 @@ sealed interface FlashLayer {
     data object None : FlashLayer
     /** Viewfinder: generic centre-weighted map (the flash has not fired yet). */
     data object Preview : FlashLayer
-    /** Photo: real flash map from [FlashMap], as a GL_R8 texture in image coordinates. */
-    class Map(val texture: Int) : FlashLayer
+    /**
+     * Photo: real flash map from [FlashMap], as a GL_R8 texture in image coordinates.
+     * [ambientDropStops]: how much the layer still darkens ambient light; 0 when the camera already
+     * did it with a fixed short exposure (F-008b), so the background is not darkened twice.
+     */
+    class Map(val texture: Int, val ambientDropStops: Float = FlashStyle.AMBIENT_DROP_STOPS) : FlashLayer
 }

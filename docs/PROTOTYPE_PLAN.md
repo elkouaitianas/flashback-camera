@@ -403,3 +403,14 @@ Viene prima di P4.4 su richiesta del PO. Si divide in due milestone per tenerle 
 **Senza flash:** ΔE oltre l'obiettivo in 2 scene su 2 con luce artificiale mista (2,81 e 3,25). Conferma il limite già visto (elaborazione locale del telefono).
 
 **Da decidere (F-008b):** come ottenere esposizione e fondo "da usa e getta" negli scatti col flash.
+
+**F-008b approvata (opzione A con ripiego) e implementata in 0.5.1-p4.f2:**
+- Scatto col flash con esposizione manuale: **1/100 s**. ISO tale che la luce ambiente stia 1,5 stop sotto l'esposizione automatica del mirino, al massimo **ISO 800**: al buio il fondo cade nel nero e il soggetto lo illumina il LED.
+- LED acceso come torcia sui fotogrammi del mirino e sulla foto (le opzioni Camera2 per singolo scatto non si cambiano senza ricollegare la camera). La foto parte dopo **3 fotogrammi consecutivi** che confermano AE spento, tempo corretto e LED acceso (massimo 1,5 s).
+- Se manca qualcosa (esposizione manuale non supportata, nessun flash, luce ambiente non misurata, conferma mancata): **ripiego** sul flash automatico del telefono con **−1,5 EV** di compensazione.
+- Con il tempo fisso lo strato "usa e getta" non scurisce più l'ambiente (lo ha già fatto la camera): restano la tinta calda e il guadagno sul soggetto.
+- La schermata di confronto mostra "Esposizione flash": tempo fisso o ripiego (con il motivo), tempo e ISO letti dai metadati della foto.
+- **Correzione ancoraggio:** se mirino e foto non coincidono (sovrapposizione < 95%), l'ancoraggio non viene applicato ("non applicato: il mirino e la foto non inquadrano la stessa scena").
+
+Verifiche fatte: build, lint senza errori, 80 test unitari. **Da verificare sull'S25:** che compaia "tempo fisso con LED"; resa del fondo e del soggetto a 1–2 m; potenza della torcia; assenza di immagini doppie; ritardo dello scatto.
+

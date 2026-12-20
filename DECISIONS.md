@@ -170,6 +170,18 @@ Fonti:
 
 Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssimativo, si può aggiungere B più avanti. **Decisione del PO: A.** Modifica F-008: niente segmentazione della persona, si usa la coppia senza flash / con flash. B resta un possibile aggiunta futura per l'anteprima.
 
+### F-008b — Flash: esposizione degli scatti col flash — ✅ APPROVATA (2026-12-20): opzione A con ripiego
+Problema emerso dalla prima prova sull'S25 (0.5.0): col flash il telefono espone a lungo e alza le ombre. Il risultato è velato, il fondo resta visibile e c'è mosso con immagini doppie.
+
+| Opzione | Pro | Contro |
+|---|---|---|
+| **A. Tempo fisso corto** (~1/100 s, ISO scelto, LED) | Fondo scuro e soggetto nitido già nella foto, come un usa e getta | Richiede l'esposizione manuale (non tutti i telefoni); il LED del telefono è molto più debole di un vero flash |
+| **B. Compensazione −1,5 EV** col flash automatico del telefono | Funziona su quasi tutti i telefoni | Il telefono decide comunque tempi e ombre; risultato meno controllabile |
+
+**Decisione del PO: A**, con **ripiego automatico su B** quando il telefono non supporta o non conferma l'esposizione manuale. Il PO ha chiesto se questo è un problema per una futura pubblicazione sul Play Store per altri telefoni. Risposta: il comportamento varia da telefono a telefono. Per questo servono il controllo delle capacità, la verifica dai metadati a ogni scatto e il ripiego, già nel prototipo; prima della pubblicazione serviranno prove su più telefoni.
+
+Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni Camera2 solo-foto, ma fissate quando si collega la camera. Cambiarle a ogni scatto (in AUTO il flash si decide al momento) richiederebbe di ricollegare la camera, con un ritardo di scatto. Quindi il LED è acceso come torcia per pochi fotogrammi, con l'esposizione manuale, e la foto parte solo quando i metadati confermano tempo e LED. Se la torcia risultasse troppo debole, la variante con impulso singolo (solo in SÌ, ricollegando la camera) è il passo successivo da discutere.
+
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
 - **Decisione:** **C — Analogico tattile.**
@@ -277,6 +289,8 @@ Raccomandazione di Claude: **A**. Se il mirino dovesse risultare troppo approssi
 
   - Media ΔE 2,00; l'ancoraggio riduce sempre lo scarto.
   - La data di Anni '90 è impressa correttamente nella foto.
+- 2026-12-20: **F-008b approvata** (opzione A, tempo fisso col LED, con ripiego automatico su B, compensazione −1,5 EV). Implementata in 0.5.1-p4.f2 insieme alla correzione dell'ancoraggio sugli scatti mossi. Da provare sull'S25.
+
 - 2026-12-19: **P4.F2 implementata** (0.5.0-p4.f2): flash AUTO/SÌ/NO, mappa del flash dalla coppia senza/con flash, strato "usa e getta", anteprima approssimata. Manca la prova sull'S25. Scelte di dettaglio in `docs/PROTOTYPE_PLAN.md`:
   - AUTO legge dall'anteprima se l'esposizione chiede il flash;
   - la mappa è relativa;

@@ -38,6 +38,8 @@ class ShotResult(
     val flashMap: Bitmap? = null,
     /** Share of the photo's light that came from the flash. */
     val flashFraction: Float = 0f,
+    /** How the flash shot was exposed (F-008b), null without flash. */
+    val flashExposure: FilmCamera.FlashExposure? = null,
 )
 
 private suspend fun FilmViewfinderView.awaitSnapshot(): FilmViewfinderView.Snapshot? =
@@ -72,6 +74,7 @@ suspend fun takeShot(
                 filmEffect = filmEffect,
                 flashFired = still.flashFired,
                 flashReference = snapshot?.flashReference,
+                flashFixedExposure = still.flashExposure?.fixed == true,
             ),
         )
     }
@@ -97,9 +100,10 @@ suspend fun takeShot(
             developMillis = developed.developMillis,
             savedAt = saved.location,
             flashFired = developed.flashFired,
-            flashFromExif = still.flashFired != null,
+            flashFromExif = still.flashFired != null && still.flashExposure?.fixed != true,
             flashMap = developed.flashMap?.let { Bitmap.createBitmap(it.toArgb(), it.width, it.height, Bitmap.Config.ARGB_8888) },
             flashFraction = developed.flashMap?.flashFraction ?: 0f,
+            flashExposure = still.flashExposure,
         )
         photo.recycle()
         result

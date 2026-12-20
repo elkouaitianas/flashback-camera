@@ -1,5 +1,6 @@
 package dev.rullino.app
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,10 +67,11 @@ fun ComparisonScreen(shot: ShotResult, onClose: () -> Unit) {
         if (shot.flashFired) {
             Line(
                 "Flash",
-                "scattato (" + (if (shot.flashFromExif) "da EXIF" else "rilevato dalla mappa") + ")" +
+                "scattato (" + (if (shot.flashExposure?.fixed == true) "LED a tempo fisso" else if (shot.flashFromExif) "da EXIF" else "rilevato dalla mappa") + ")" +
                     (shot.flashMap?.let { " · luce dal flash ${fmt(shot.flashFraction * 100.0)}% dell'immagine" } ?: " · mappa non disponibile, usata quella generica"),
                 null,
             )
+            Line("Esposizione flash", flashExposureText(shot), null)
             shot.flashMap?.let {
                 Labeled("Mappa del flash (bianco = luce del flash)", Modifier.fillMaxWidth(0.5f)) {
                     Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(3f / 4f), contentScale = ContentScale.Crop)
@@ -129,9 +131,21 @@ private fun signed(v: Double) = (if (v >= 0) "+" else "") + fmt(v)
 private fun anchorText(a: ColorAnchor.Result?): String = when {
     a == null -> "non applicato"
     a.method == ColorAnchor.Method.IDENTITY -> "non applicato (${a.samples} campioni utili)"
+    a.method == ColorAnchor.Method.MISFRAMED -> "non applicato: il mirino e la foto non inquadrano la stessa scena (telefono mosso?)"
     else -> {
         val m = a.matrix
         val kind = if (a.method == ColorAnchor.Method.MATRIX) "matrice 3×3" else "guadagni per canale"
         "$kind, diagonale R ${fmt(m[0].toDouble())} G ${fmt(m[4].toDouble())} B ${fmt(m[8].toDouble())} (${a.samples} campioni)"
+    }
+}
+
+private fun flashExposureText(shot: ShotResult): String {
+    val e = shot.flashExposure ?: return "non registrata"
+    val time = e.exposureNs?.let { ns -> "1/" + (1e9 / ns).roundToInt() + " s" } ?: "tempo ?"
+    val iso = e.iso?.let { "ISO $it" } ?: "ISO ?"
+    return if (e.fixed) {
+        "tempo fisso con LED · $time · $iso"
+    } else {
+        "ripiego: flash automatico −1,5 EV (" + (e.reason ?: "motivo sconosciuto") + ") · $time · $iso"
     }
 }
