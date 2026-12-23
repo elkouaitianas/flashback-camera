@@ -160,9 +160,8 @@ class FilmCamera(private val context: Context) {
      */
     @OptIn(ExperimentalCamera2Interop::class)
     private fun minimalProcessing(provider: ProcessCameraProvider): Map<CaptureRequest.Key<Int>, Int> {
-        val info = provider.availableCameraInfos.firstOrNull {
-            Camera2CameraInfo.from(it).getCameraCharacteristic(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-        } ?: return emptyMap()
+        // The same camera bind() will use (DEFAULT_BACK_CAMERA), not just any back camera.
+        val info = CameraSelector.DEFAULT_BACK_CAMERA.filter(provider.availableCameraInfos).firstOrNull() ?: return emptyMap()
         val c2 = Camera2CameraInfo.from(info)
         val out = HashMap<CaptureRequest.Key<Int>, Int>()
         c2.getCameraCharacteristic(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.let { modes ->

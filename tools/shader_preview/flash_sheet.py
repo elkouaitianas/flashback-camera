@@ -17,7 +17,7 @@ FLASH = ROOT / "filmengine/build/flash"
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "flash_sheet.png"
-    ids = sys.argv[2:] or ["usa_e_getta", "compatta"]
+    ids = sys.argv[2:] or ["usa_e_getta", "notte"]
     ref = load_reference()
     vf = Image.open(FLASH / "viewfinder.ppm").convert("RGB")
     ph = Image.open(FLASH / "photo.ppm").convert("RGB")

@@ -11,6 +11,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /**
  * The film model (F-011, method A): a clean-room, simplified model of a colour negative and its
@@ -132,7 +133,10 @@ class FilmModel(val stock: FilmStock) {
         var c = sqrt(lab[1] * lab[1] + lab[2] * lab[2])
         var h = Math.toDegrees(atan2(lab[2], lab[1]).toDouble()).toFloat()
         // Colour adjustments fade in with chroma: greys and the film's own grey cast stay put.
-        val chromaRamp = ((c - CAST_CHROMA) / 0.05f).coerceIn(0f, 1f)
+        // They also fade out near paper white: there the gamut is too thin to push colour into
+        // (a bright yellow is almost white), and film desaturates its highlights anyway.
+        val highlight = ((l - 0.80f) / 0.18f).coerceIn(0f, 1f)
+        val chromaRamp = ((c - CAST_CHROMA) / 0.05f).coerceIn(0f, 1f) * (1f - highlight * highlight * (3f - 2f * highlight))
         c *= 1f + (stock.saturation - 1f) * chromaRamp
         if (chromaRamp > 0f) {
             var dh = 0f
@@ -153,20 +157,31 @@ class FilmModel(val stock: FilmStock) {
             l += dl
         }
         val rad = Math.toRadians(h.toDouble())
-        val ca = cos(rad).toFloat()
-        val sa = sin(rad).toFloat()
-        fun rgb(chroma: Float) = Oklab.toLinear(floatArrayOf(l, chroma * ca, chroma * sa))
-        fun inGamut(v: FloatArray) = v.all { it in -1e-4f..1.0001f }
-        val full = rgb(c)
-        if (inGamut(full) || !inGamut(rgb(0f))) return full
-        // Out of gamut: reduce chroma at constant hue and lightness until it fits (no hue twists from clipping).
-        var lo = 0f
-        var hi = c
-        repeat(20) {
-            val m = (lo + hi) / 2f
-            if (inGamut(rgb(m))) lo = m else hi = m
+        return fitGamut(Oklab.toLinear(floatArrayOf(l, c * cos(rad).toFloat(), c * sin(rad).toFloat())))
+    }
+
+    /**
+     * Soft gamut compression in linear RGB, along the straight line from the colour to the grey of
+     * the same luminance. The sRGB cube is convex, so the in-gamut part of that line is one
+     * segment and the result changes smoothly with the input (no jumps, no tone reversals).
+     * Colours up to [KNEE] of the way to the gamut edge are untouched; beyond it they are
+     * compressed so that even far-out colours land just inside.
+     */
+    private fun fitGamut(c: FloatArray): FloatArray {
+        val y = (0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]).coerceIn(0f, 1f)
+        // Largest step t along grey → colour that stays inside the cube (t = 1 is the colour itself).
+        var edge = Float.MAX_VALUE
+        for (v in c) {
+            val d = v - y
+            if (d > 1e-7f) edge = min(edge, (1f - y) / d)
+            if (d < -1e-7f) edge = min(edge, -y / d)
         }
-        return rgb(lo)
+        if (edge == Float.MAX_VALUE) return FloatArray(3) { y }
+        val u = 1f / edge                      // where the colour sits, in units of the edge distance
+        if (u <= KNEE) return c
+        val compressed = KNEE + (1f - KNEE) * tanh((u - KNEE) / (1f - KNEE))
+        val t = compressed / u
+        return FloatArray(3) { (y + (c[it] - y) * t).coerceIn(0f, 1f) }
     }
 
     /**
@@ -186,8 +201,10 @@ class FilmModel(val stock: FilmStock) {
     }
 
     companion object {
-        const val LUT_SIZE = 33
+        const val LUT_SIZE = 49
         private const val MID = 0.18f
+        /** Gamut compression starts at this fraction of the distance to the gamut edge. */
+        private const val KNEE = 0.6f
         /** Oklab chroma below which a colour counts as a (cast) grey. */
         private const val CAST_CHROMA = 0.025f
         private val LN2 = ln(2f)

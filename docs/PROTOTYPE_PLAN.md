@@ -604,7 +604,7 @@ Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libe
 ### Passo 3 implementato (0.7.0-f011), in attesa di verifica sull'S25
 
 **Motore.**
-- Il colore dello shader è ora la LUT del modello di pellicola: `FilmLuts` tiene una cache per pellicola, e l'app la prepara all'avvio in background. La texture è RGB16F 33³.
+- Il colore dello shader è ora la LUT del modello di pellicola: `FilmLuts` tiene una cache per pellicola, e l'app la prepara all'avvio in background. La texture è RGB16F 49³ (portata da 33³ dopo la verifica, per seguire meglio il modello nei colori saturi).
 - `FilmLook` contiene la pellicola (`stock`) e solo gli effetti spaziali:
   - ottica;
   - nitidezza artificiale, con raggio relativo all'altezza dell'immagine;
@@ -620,12 +620,23 @@ Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libe
 **Impostazioni (⚙).** "Data sulla foto" (tutte le pellicole) ed "Elaborazione telefono: normale / ridotta".
 
 **Verifiche.**
-- 162 risultati di test, 0 falliti.
+- 215 risultati di test (con quelli del verificatore), 0 falliti.
 - Parità GPU/CPU: scarto massimo 0,38 su 255, per tutte e 6 le pellicole e il caso con ancoraggio.
 - Screenshot Roborazzi invariato.
 - Lint: 0 errori.
 
-**Caso noto.** Un rullino caricato con un preset rimosso, che contiene già foto, mostra il vecchio nome; i nuovi scatti usano Usa e getta e registrano "Usa e getta" sul fotogramma.
+**Verifica indipendente (agente verificatore).** Ha confermato l'integrazione e la coerenza mirino/foto. Ha aggiunto 30 test di accettazione e trovato un difetto vero nel modello di pellicola:
+- Nei blu e viola molto saturi c'era un salto brusco di tinta e luminosità (fino a 42 livelli su 255): una riga visibile in un cielo sfumato. La vignettatura, in quei colori, schiariva gli angoli invece di scurirli.
+- Causa: il riporto dei colori fuori gamma tagliava di netto.
+- Correzione:
+  - compressione morbida verso il grigio di pari luminanza, che parte al 60% della distanza dal bordo di gamma;
+  - le spinte di colore si attenuano vicino al bianco;
+  - il cielo di Diapositiva è un po' meno scurito;
+  - LUT 49³.
+- Ora i test di ordine dei toni e della vignettatura passano, misurati in luminosità percepita (Oklab L): la luma Rec.709 sottostima i blu saturi. La LUT segue il modello entro 3 livelli nel 99% dei colori.
+- Altre correzioni: la fotocamera interrogata per l'elaborazione ridotta è ora la stessa che viene collegata; uno strumento di anteprima del flash puntava a un preset rimosso.
+
+**Caso noto.** Un rullino caricato con un preset rimosso, che contiene già foto, mostra il vecchio nome nella schermata Rullini, ma in fotocamera appare come Usa e getta e i nuovi scatti usano Usa e getta. Un vecchio rullino "Anni '90" perde la data, che ora è un'impostazione (spenta di default). Non aggiungo una migrazione: riguarda solo i rullini di prova già sul telefono.
 
 **Prove sull'S25 (da fare).**
 1. Le 6 pellicole nel mirino e nella foto: sono coerenti tra loro?

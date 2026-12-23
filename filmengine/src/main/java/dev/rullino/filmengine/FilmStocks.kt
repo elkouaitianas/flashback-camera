@@ -71,7 +71,7 @@ object FilmStocks {
         contrast = 1.6f, black = Rgb(0.008f, 0.008f, 0.014f), white = 0.98f, midGrey = 0.42f,
         labTint = Rgb(0.98f, 1.0f, 1.05f), saturation = 1.2f,
         hueBands = listOf(
-            HueBand(hueDeg = 255f, widthDeg = 50f, shiftDeg = -5f, chroma = 1.12f, lightness = -0.03f), // deep skies
+            HueBand(hueDeg = 255f, widthDeg = 50f, shiftDeg = -5f, chroma = 1.12f, lightness = -0.02f), // deep skies
             HueBand(hueDeg = 30f, widthDeg = 35f, chroma = 1.15f),                                       // rich reds
             HueBand(hueDeg = 142f, widthDeg = 40f, chroma = 1.15f, lightness = -0.02f),                  // deep greens
         ),
