@@ -68,6 +68,8 @@ class FilmCamera(private val context: Context) {
         val flashFired: Boolean?,
         /** How a flash shot was exposed (null without flash). */
         val flashExposure: FlashExposure? = null,
+        /** Sharpening and noise reduction the camera reports for this photo (M-F011.3), when known. */
+        val processing: String? = null,
     )
 
     /**
@@ -85,6 +87,12 @@ class FilmCamera(private val context: Context) {
 
     /** Flash control (F-004 / F-008). */
     enum class Flash { AUTO, ON, OFF }
+
+    /**
+     * M-F011.3: ask the camera for minimal sharpening and noise reduction (A/B test of the phone's
+     * own processing). Applied when the camera is (re)bound: call [bind] again after a change.
+     */
+    var reducedProcessing: Boolean = false
 
     /** Current flash mode; set from the main thread. */
     var flash: Flash = Flash.AUTO
@@ -146,20 +154,51 @@ class FilmCamera(private val context: Context) {
         })
     }
 
+    /**
+     * The lightest sharpening and noise-reduction modes the back camera offers (OFF if listed,
+     * else the next lightest), as request options. Empty when the camera lists none.
+     */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun minimalProcessing(provider: ProcessCameraProvider): Map<CaptureRequest.Key<Int>, Int> {
+        val info = provider.availableCameraInfos.firstOrNull {
+            Camera2CameraInfo.from(it).getCameraCharacteristic(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        } ?: return emptyMap()
+        val c2 = Camera2CameraInfo.from(info)
+        val out = HashMap<CaptureRequest.Key<Int>, Int>()
+        c2.getCameraCharacteristic(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.let { modes ->
+            listOf(CameraMetadata.EDGE_MODE_OFF, CameraMetadata.EDGE_MODE_FAST).firstOrNull { it in modes }
+                ?.let { out[CaptureRequest.EDGE_MODE] = it }
+        }
+        c2.getCameraCharacteristic(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)?.let { modes ->
+            listOf(CameraMetadata.NOISE_REDUCTION_MODE_OFF, CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
+                .firstOrNull { it in modes }?.let { out[CaptureRequest.NOISE_REDUCTION_MODE] = it }
+        }
+        return out
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun <T> applyOptions(extender: Camera2Interop.Extender<T>, options: Map<CaptureRequest.Key<Int>, Int>) {
+        for ((key, value) in options) extender.setCaptureRequestOption(key, value)
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
     fun bind(owner: LifecycleOwner, view: FilmViewfinderView, onError: (Throwable) -> Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
                 val provider = future.get()
+                val processing = if (reducedProcessing) minimalProcessing(provider) else emptyMap()
                 val ratio43 = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
                 val preview = Preview.Builder()
                     .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio43).build())
                     .also { watchAeState(it) }
+                    .also { applyOptions(Camera2Interop.Extender(it), processing) }
                     .build()
                 val capture = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                     .setJpegQuality(98)
                     .setFlashMode(flash.toCameraX())
+                    .also { applyOptions(Camera2Interop.Extender(it), processing) }
                     .camera2Interop {
                         setStillCaptureCallback({ it.run() }, object : CameraCaptureSession.CaptureCallback() {
                             override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
@@ -337,11 +376,29 @@ class FilmCamera(private val context: Context) {
                 override fun onError(exception: ImageCaptureException) = cont.resumeWithException(exception)
             })
         }
-        return image.use {
+        val still = image.use {
             val buffer = it.planes[0].buffer
             val bytes = ByteArray(buffer.remaining()).also { b -> buffer.get(b) }
             Still(bytes, Rect(it.cropRect), it.imageInfo.rotationDegrees, it.width, it.height, flashFired(bytes))
         }
+        // The capture result can arrive just after the image: wait for it briefly.
+        withTimeoutOrNull(300) { while (lastStillResult == null) kotlinx.coroutines.delay(10) }
+        return still.copy(processing = lastStillResult?.let(::describeProcessing))
+    }
+
+    /** "nitidezza OFF · rumore MINIMAL": what the camera says it applied to the photo. */
+    private fun describeProcessing(r: TotalCaptureResult): String {
+        val edge = when (r.get(CaptureResult.EDGE_MODE)) {
+            CameraMetadata.EDGE_MODE_OFF -> "OFF"; CameraMetadata.EDGE_MODE_FAST -> "FAST"
+            CameraMetadata.EDGE_MODE_HIGH_QUALITY -> "HQ"; CameraMetadata.EDGE_MODE_ZERO_SHUTTER_LAG -> "ZSL"
+            null -> "?"; else -> "altro"
+        }
+        val nr = when (r.get(CaptureResult.NOISE_REDUCTION_MODE)) {
+            CameraMetadata.NOISE_REDUCTION_MODE_OFF -> "OFF"; CameraMetadata.NOISE_REDUCTION_MODE_FAST -> "FAST"
+            CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY -> "HQ"; CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL -> "MINIMAL"
+            CameraMetadata.NOISE_REDUCTION_MODE_ZERO_SHUTTER_LAG -> "ZSL"; null -> "?"; else -> "altro"
+        }
+        return "nitidezza $edge · riduzione rumore $nr"
     }
 
     /** EXIF Flash tag, bit 0 = fired (null when the tag is missing or unreadable). */

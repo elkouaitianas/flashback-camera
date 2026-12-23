@@ -50,16 +50,15 @@ class ParityReferenceExportTest {
 
     private fun lookJson(l: FilmLook) = listOf(
         "chromaticAberration" to "${l.chromaticAberration}", "edgeSoftness" to "${l.edgeSoftness}",
-        "vignetteK" to "${l.vignetteK}", "exposureEv" to "${l.exposureEv}", "wbGain" to rgb(l.wbGain),
-        "saturation" to "${l.saturation}", "contrast" to "${l.contrast}", "pivot" to rgb(l.pivot),
-        "blackLift" to rgb(l.blackLift), "white" to "${l.white}", "shadowTint" to rgb(l.shadowTint),
-        "highlightTint" to rgb(l.highlightTint), "grainAmount" to "${l.grainAmount}",
-        "grainCellsPerHeight" to "${l.grainCellsPerHeight}", "grainChroma" to "${l.grainChroma}",
-        "distortion" to "${l.distortion}", "glowThreshold" to "${l.glowThreshold}",
-        "halationAmount" to "${l.halationAmount}", "halationTint" to rgb(l.halationTint),
-        "bloomAmount" to "${l.bloomAmount}", "glowRadius" to "${l.glowRadius}",
-        "lutSize" to "${ProceduralLut.SIZE}",
-        "lut" to (l.lut?.let { r -> ProceduralLut.generate(r).joinToString(",", "[", "]") { (it.toInt() and 255).toString() } } ?: "null"),
+        "vignetteK" to "${l.vignetteK}", "distortion" to "${l.distortion}",
+        "sharpenAmount" to "${l.sharpenAmount}", "sharpenRadius" to "${l.sharpenRadius}",
+        "grainAmount" to "${l.grainAmount}", "grainCellsPerHeight" to "${l.grainCellsPerHeight}",
+        "grainChroma" to "${l.grainChroma}", "grainShadowBias" to "${l.grainShadowBias}",
+        "glowThreshold" to "${l.glowThreshold}", "halationAmount" to "${l.halationAmount}",
+        "halationTint" to rgb(l.halationTint), "bloomAmount" to "${l.bloomAmount}", "glowRadius" to "${l.glowRadius}",
+        "lutSize" to "${FilmModel.LUT_SIZE}",
+        // The film LUT (F-011), float RGB, red fastest: uploaded as a 16-bit float 3D texture.
+        "lut" to FilmLuts.get(l.stock).joinToString(",", "[", "]") { String.format(java.util.Locale.ROOT, "%.6f", it) },
     ).joinToString(", ", "{", "}") { "\"${it.first}\": ${it.second}" }
 
     /** 48 colours: grey ramp, approximate ColorChecker values, deterministic pseudo-random. */

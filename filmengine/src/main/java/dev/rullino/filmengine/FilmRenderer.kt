@@ -14,26 +14,18 @@ import kotlin.math.pow
 class FilmRenderer(private val externalInput: Boolean = true) {
     private val program: Int
     private val vbo: Int
-    private val identityLut: Int
     private val blackTexture: Int
     private val loc = HashMap<String, Int>()
     private val glow: FilmGlow
 
-    // Procedural LUT texture, regenerated when the recipe changes.
-    private var lutTexture = 0
-    private var lutRecipe: LutRecipe? = null
+    // Film LUT textures (F-011), one per stock, uploaded on first use.
+    private val lutTextures = HashMap<FilmStock, Int>()
 
     init {
         program = linkProgram(
             FilmShaders.VERTEX,
             if (externalInput) FilmShaders.FRAGMENT_OES else FilmShaders.FRAGMENT_2D,
         )
-        identityLut = createLutTexture(2, ByteArray(8 * 3).also { d ->
-            var i = 0
-            for (b in 0..1) for (g in 0..1) for (r in 0..1) {
-                d[i++] = (r * 255).toByte(); d[i++] = (g * 255).toByte(); d[i++] = (b * 255).toByte()
-            }
-        })
         blackTexture = createBlackTexture()
         val quad = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(quad.size * 4).order(ByteOrder.nativeOrder())
@@ -105,13 +97,11 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         val target = if (externalInput) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GLES30.GL_TEXTURE_2D
         GLES30.glBindTexture(target, sourceTexture)
         GLES30.glUniform1i(u("uTex"), 0)
-        // LUT slot (D-003): procedural LUT when the look has one, identity otherwise.
-        val recipe = look.lut
+        // Film LUT (F-011).
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, if (recipe != null) lutFor(recipe) else identityLut)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, lutFor(look.stock))
         GLES30.glUniform1i(u("uLut"), 1)
-        GLES30.glUniform1f(u("uLutSize"), if (recipe != null) ProceduralLut.SIZE.toFloat() else 2f)
-        GLES30.glUniform1f(u("uLutAmount"), if (recipe != null) 1f else 0f)
+        GLES30.glUniform1f(u("uLutSize"), FilmModel.LUT_SIZE.toFloat())
         // Glow textures (black placeholders until a glow has been prepared).
         val glowReady = look.hasGlow && effect == 1
         GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
@@ -142,33 +132,21 @@ class FilmRenderer(private val externalInput: Boolean = true) {
         GLES30.glUniform1f(u("uCa"), look.chromaticAberration)
         GLES30.glUniform1f(u("uSoftness"), look.edgeSoftness)
         GLES30.glUniform1f(u("uVignetteK"), look.vignetteK)
-        GLES30.glUniform1f(u("uExposure"), 2f.pow(look.exposureEv))
-        GLES30.glUniform3fv(u("uWbGain"), 1, look.wbGain.toArray(), 0)
+        GLES30.glUniform1f(u("uSharpen"), look.sharpenAmount)
+        GLES30.glUniform1f(u("uSharpenRadius"), look.sharpenRadius)
         GLES30.glUniform1f(u("uGlowThreshold"), look.glowThreshold)
         val halo = look.halationTint
         GLES30.glUniform3f(u("uHalationTint"), halo.r * look.halationAmount, halo.g * look.halationAmount, halo.b * look.halationAmount)
         GLES30.glUniform1f(u("uBloomAmount"), look.bloomAmount)
-        GLES30.glUniform1f(u("uSaturation"), look.saturation)
-        GLES30.glUniform1f(u("uContrast"), look.contrast)
-        GLES30.glUniform3fv(u("uPivot"), 1, look.pivot.toArray(), 0)
-        GLES30.glUniform3fv(u("uLift"), 1, look.blackLift.toArray(), 0)
-        GLES30.glUniform1f(u("uWhite"), look.white)
-        GLES30.glUniform3fv(u("uShadowTint"), 1, look.shadowTint.toArray(), 0)
-        GLES30.glUniform3fv(u("uHighlightTint"), 1, look.highlightTint.toArray(), 0)
         GLES30.glUniform1f(u("uGrainAmount"), look.grainAmount)
         GLES30.glUniform1f(u("uGrainCells"), look.grainCellsPerHeight)
         GLES30.glUniform1f(u("uGrainChroma"), look.grainChroma)
+        GLES30.glUniform1f(u("uGrainShadow"), look.grainShadowBias)
         GLES30.glUniform1ui(u("uSeed"), seed)
     }
 
-    private fun lutFor(recipe: LutRecipe): Int {
-        if (recipe != lutRecipe || lutTexture == 0) {
-            if (lutTexture != 0) GLES30.glDeleteTextures(1, intArrayOf(lutTexture), 0)
-            lutTexture = createLutTexture(ProceduralLut.SIZE, ProceduralLut.generate(recipe))
-            lutRecipe = recipe
-        }
-        return lutTexture
-    }
+    private fun lutFor(stock: FilmStock): Int =
+        lutTextures.getOrPut(stock) { createLutTexture(FilmModel.LUT_SIZE, FilmLuts.get(stock)) }
 
     private fun drawQuad(prog: Int) {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
@@ -183,21 +161,24 @@ class FilmRenderer(private val externalInput: Boolean = true) {
     fun release() {
         GLES30.glDeleteProgram(program)
         GLES30.glDeleteBuffers(1, intArrayOf(vbo), 0)
-        GLES30.glDeleteTextures(3, intArrayOf(identityLut, blackTexture, lutTexture), 0)
+        GLES30.glDeleteTextures(1, intArrayOf(blackTexture), 0)
+        if (lutTextures.isNotEmpty()) GLES30.glDeleteTextures(lutTextures.size, lutTextures.values.toIntArray(), 0)
+        lutTextures.clear()
         glow.release()
     }
 
     companion object {
         private val IDENTITY3 = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
 
-        /** RGB8 3D texture, red fastest (layout of [ProceduralLut.generate]). */
-        private fun createLutTexture(size: Int, data: ByteArray): Int {
+        /** RGB16F 3D texture from float data, red fastest (layout of [FilmModel.bakeLut]). */
+        private fun createLutTexture(size: Int, data: FloatArray): Int {
             val ids = IntArray(1)
             GLES30.glGenTextures(1, ids, 0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, ids[0])
-            val buf = ByteBuffer.allocateDirect(data.size).put(data).also { it.position(0) }
+            val buf = ByteBuffer.allocateDirect(data.size * 4).order(ByteOrder.nativeOrder())
+                .asFloatBuffer().put(data).also { it.position(0) }
             GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGB8, size, size, size, 0, GLES30.GL_RGB, GLES30.GL_UNSIGNED_BYTE, buf)
+            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGB16F, size, size, size, 0, GLES30.GL_RGB, GLES30.GL_FLOAT, buf)
             for (p in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) {
                 GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, p, GLES30.GL_LINEAR)
             }

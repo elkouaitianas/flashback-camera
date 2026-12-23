@@ -43,6 +43,8 @@ data class ShotResult(
     val flashFraction: Float = 0f,
     /** How the flash shot was exposed (F-008b), null without flash. */
     val flashExposure: FilmCamera.FlashExposure? = null,
+    /** Sharpening / noise reduction the phone reports for the photo (M-F011.3), when known. */
+    val processing: String? = null,
     /** Frames exposed on the roll after this shot. */
     val exposed: Int = 0,
     /** Style of the roll the frame went to: only "Libero" may show the photo at once. */
@@ -66,6 +68,7 @@ suspend fun takeShot(
     processor: PhotoProcessor,
     preset: FilmPreset,
     filmEffect: Boolean,
+    dateStamp: Boolean,
     repository: RollRepository,
     roll: RollEntity,
 ): ShotResult {
@@ -79,7 +82,7 @@ suspend fun takeShot(
                 cropRect = still.cropRect,
                 rotationDegrees = still.rotationDegrees,
                 look = preset.look,
-                dateStamp = preset.dateStamp,
+                dateStamp = dateStamp,
                 viewfinderReference = snapshot?.reference,
                 seed = Random.nextInt(1, Int.MAX_VALUE),
                 filmEffect = filmEffect,
@@ -111,6 +114,7 @@ suspend fun takeShot(
             flashMap = developed.flashMap?.let { Bitmap.createBitmap(it.toArgb(), it.width, it.height, Bitmap.Config.ARGB_8888) },
             flashFraction = developed.flashMap?.flashFraction ?: 0f,
             flashExposure = still.flashExposure,
+            processing = still.processing,
         )
         val added = try {
             repository.addFrame(

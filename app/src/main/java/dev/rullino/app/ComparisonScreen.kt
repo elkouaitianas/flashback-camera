@@ -64,6 +64,7 @@ fun ComparisonScreen(shot: ShotResult, onClose: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         val r = shot.report
+        Line("Elaborazione del telefono", shot.processing ?: "non riportata", null)
         if (shot.flashFired) {
             Line(
                 "Flash",
@@ -164,6 +165,7 @@ internal fun shotNotes(shot: ShotResult): String {
         lines += "Metriche non disponibili"
     }
     lines += "Ancoraggio: " + anchorText(shot.anchor)
+    shot.processing?.let { lines += "Telefono: $it" }
     lines += "Sviluppo: ${shot.developMillis} ms" + if (shot.filmEffect) "" else " · effetto spento"
     return lines.joinToString("\n")
 }

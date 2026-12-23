@@ -573,7 +573,7 @@ Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libe
 
 ---
 
-## F-011 · passo 3 (proposta, da approvare)
+## F-011 · passo 3 (approvato, M-F011.3)
 
 1. **Shader.**
    - Restano: ottica, linearizzazione, ancoraggio, vignettatura, flash e alone, nella luce lineare.
@@ -600,3 +600,36 @@ Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libe
    - Interruttore Samsung A/B.
    - Data stampata.
    - Si possono unire alle prove ancora aperte di P4.4a.
+
+### Passo 3 implementato (0.7.0-f011), in attesa di verifica sull'S25
+
+**Motore.**
+- Il colore dello shader è ora la LUT del modello di pellicola: `FilmLuts` tiene una cache per pellicola, e l'app la prepara all'avvio in background. La texture è RGB16F 33³.
+- `FilmLook` contiene la pellicola (`stock`) e solo gli effetti spaziali:
+  - ottica;
+  - nitidezza artificiale, con raggio relativo all'altezza dell'immagine;
+  - alone e bloom;
+  - grana, con `grainShadowBias`: 0 = grana da pellicola nei toni medi, 1 = rumore digitale nelle ombre.
+- Rimossi: `ProceduralLut`, la vecchia curva, saturazione e split-tone, e i 7 vecchi preset.
+- `FilmPresets.byId` fa ripiegare i preset rimossi su Usa e getta. `nameOf` mostra ancora il vecchio nome sui rullini scattati prima. L'errore l'ha trovato lo screenshot automatico: un rullino "Dorato" compariva come "Usa e getta".
+
+**Fotocamera.**
+- `FilmCamera.reducedProcessing` chiede, via Camera2, la nitidezza e la riduzione del rumore più leggere che il telefono dichiara (OFF se c'è). Vale per mirino e scatto; al cambio la fotocamera viene ricollegata.
+- Ogni foto riporta cosa il telefono dice di aver applicato (riga "Elaborazione del telefono" nel confronto e nelle note del fotogramma).
+
+**Impostazioni (⚙).** "Data sulla foto" (tutte le pellicole) ed "Elaborazione telefono: normale / ridotta".
+
+**Verifiche.**
+- 162 risultati di test, 0 falliti.
+- Parità GPU/CPU: scarto massimo 0,38 su 255, per tutte e 6 le pellicole e il caso con ancoraggio.
+- Screenshot Roborazzi invariato.
+- Lint: 0 errori.
+
+**Caso noto.** Un rullino caricato con un preset rimosso, che contiene già foto, mostra il vecchio nome; i nuovi scatti usano Usa e getta e registrano "Usa e getta" sul fotogramma.
+
+**Prove sull'S25 (da fare).**
+1. Le 6 pellicole nel mirino e nella foto: sono coerenti tra loro?
+2. Il mirino resta fluido? Il primo cambio di pellicola ha scatti?
+3. Elaborazione ridotta contro normale: cosa riporta la riga "Elaborazione del telefono"? Si vede una differenza?
+4. La data sulla foto, attivata, compare nel mirino e nella foto.
+5. Notte di sera: aloni attorno alle luci. Digitale 2000: nitidezza e rumore.

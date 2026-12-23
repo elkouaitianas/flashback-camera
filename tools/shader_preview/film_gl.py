@@ -70,13 +70,9 @@ def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, m
         tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
     tex.repeat_x = tex.repeat_y = False
     tex.use(0)
-    if look.get("lut"):
-        n = look["lutSize"]
-        lut = ctx.texture3d((n, n, n), 3, bytes(look["lut"]))
-    else:
-        n = 2
-        lut = ctx.texture3d((2, 2, 2), 3, bytes(
-            [v for b in (0, 255) for g in (0, 255) for r in (0, 255) for v in (r, g, b)]))
+    # Film LUT (F-011): float RGB, red fastest, uploaded as a 16-bit float 3D texture like FilmRenderer.
+    n = look["lutSize"]
+    lut = ctx.texture3d((n, n, n), 3, np.asarray(look["lut"], dtype=np.float16).tobytes(), dtype="f2")
     lut.filter = (moderngl.LINEAR, moderngl.LINEAR)
     lut.repeat_x = lut.repeat_y = lut.repeat_z = False
     lut.use(1)
@@ -87,16 +83,13 @@ def render(img, look, effect=True, seed=1, grain=True, anchor=None, glow=True, m
         "uStMatrix": tuple(np.eye(4).flatten()), "uImageAspect": w / h, "uEffect": int(effect),
         "uDistortion": look["distortion"],
         "uCa": look["chromaticAberration"], "uSoftness": look["edgeSoftness"],
-        "uVignetteK": look["vignetteK"], "uExposure": 2.0 ** look["exposureEv"],
-        "uWbGain": tuple(look["wbGain"]), "uSaturation": look["saturation"],
-        "uContrast": look["contrast"], "uPivot": tuple(look["pivot"]), "uLift": tuple(look["blackLift"]),
-        "uWhite": look["white"], "uLut": 1, "uAnchor": tuple(anchor) if anchor else IDENT3,
-        "uLutSize": float(n), "uLutAmount": 1.0 if look.get("lut") else 0.0,
+        "uVignetteK": look["vignetteK"], "uSharpen": look["sharpenAmount"], "uSharpenRadius": look["sharpenRadius"],
+        "uLut": 1, "uAnchor": tuple(anchor) if anchor else IDENT3, "uLutSize": float(n),
         "uGlowThreshold": look["glowThreshold"], "uHalation": 2, "uBloom": 3, "uGlow": 0,
         "uHalationTint": tuple(c * amount for c in look["halationTint"]), "uBloomAmount": look["bloomAmount"],
-        "uShadowTint": tuple(look["shadowTint"]), "uHighlightTint": tuple(look["highlightTint"]),
         "uGrainAmount": look["grainAmount"] if grain else 0.0,
-        "uGrainCells": look["grainCellsPerHeight"], "uGrainChroma": look["grainChroma"], "uSeed": seed,
+        "uGrainCells": look["grainCellsPerHeight"], "uGrainChroma": look["grainChroma"],
+        "uGrainShadow": look["grainShadowBias"], "uSeed": seed,
     }
     _set(film, uniforms)
     vbo = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], dtype="f4").tobytes())

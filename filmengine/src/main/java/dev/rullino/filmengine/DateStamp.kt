@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
- * Burned-in date stamp (Anni '90). Sizes are fractions of the image, so the viewfinder overlay
+ * Burned-in date stamp (an option for every film, M-F011.3). Sizes are fractions of the image, so the viewfinder overlay
  * and the photo look the same.
  */
 object DateStamp {

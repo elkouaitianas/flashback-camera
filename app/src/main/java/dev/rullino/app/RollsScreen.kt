@@ -101,7 +101,7 @@ internal fun RollsContent(rolls: List<RollWithFrames>, now: Long, onClose: () ->
 @Composable
 private fun RollCard(item: RollWithFrames, now: Long, onOpen: (FrameEntity) -> Unit) {
     val roll = item.roll
-    val preset = FilmPresets.byId(roll.presetId)
+    val filmName = FilmPresets.nameOf(roll.presetId)
     val style = if (roll.style == RollStyle.DISPOSABLE) "Usa e getta" else "Libero"
     val status = when (roll.status) {
         RollStatus.LOADED -> "IN MACCHINA"
@@ -112,7 +112,7 @@ private fun RollCard(item: RollWithFrames, now: Long, onOpen: (FrameEntity) -> U
         Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(8.dp))
             .border(1.dp, Muted.copy(alpha = 0.3f), RoundedCornerShape(8.dp)).padding(12.dp),
     ) {
-        Text("$status · ${preset.displayName.uppercase()}", color = if (roll.status == RollStatus.LAB) Accent else Cream,
+        Text("$status · ${filmName.uppercase()}", color = if (roll.status == RollStatus.LAB) Accent else Cream,
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         val detail = when (roll.status) {
             RollStatus.LOADED -> "$style · ${item.frames.size}/${roll.capacity} scatti · caricato ${dateTime(roll.loadedAt)}"

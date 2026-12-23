@@ -50,14 +50,8 @@ uniform float uDistortion;
 uniform float uCa;
 uniform float uSoftness;
 uniform float uVignetteK;
-// Emulsion
-uniform float uExposure;       // linear multiplier (2^EV)
-uniform vec3 uWbGain;
-uniform float uSaturation;
-uniform float uContrast;
-uniform vec3 uPivot;
-uniform vec3 uLift;
-uniform float uWhite;
+uniform float uSharpen;        // digital oversharpening amount (0 = none)
+uniform float uSharpenRadius;  // in image-height units
 // Glow (halation + bloom), blurred highlights in linear light, sampled in image coordinates.
 uniform int uGlow;
 uniform float uGlowThreshold;
@@ -72,39 +66,26 @@ uniform vec3 uFlashAmbient;    // ambient tint * 2^-drop
 uniform float uFlashSubject;   // 2^gain
 uniform float uFlashHotspot;
 uniform vec2 uFlashPreview;    // generic map: strength, spread
-// LUT slot (D-003): identity texture and amount 0 until calibrated LUTs exist.
+// Film LUT (F-011): the film model, display sRGB in -> display sRGB out.
 uniform mediump sampler3D uLut;
 uniform float uLutSize;
-uniform float uLutAmount;
-// Lab
-uniform vec3 uShadowTint;
-uniform vec3 uHighlightTint;
 // Grain
 uniform float uGrainAmount;
 uniform float uGrainCells;
 uniform float uGrainChroma;
+uniform float uGrainShadow;    // 0 = film grain (mid tones), 1 = digital noise (shadows)
 uniform uint uSeed;
 
 in vec2 vImage;
 out vec4 fragColor;
 
-const float MID_GREY = 0.18;
-const float STOPS_LO = -8.0;
-const float STOPS_HI = 2.473931; // log2(1 / 0.18)
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 vec3 srgbToLinear(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
-float sigmoid(float t) { return 1.0 / (1.0 + exp(-t)); }
-
-// Same formula as ToneCurve.apply (CPU reference).
-float filmCurve(float lin, float pivot, float lift) {
-    float stops = clamp(log2(max(lin, 1e-6) / MID_GREY), STOPS_LO, STOPS_HI);
-    float s0 = sigmoid(uContrast * (STOPS_LO - pivot));
-    float s1 = sigmoid(uContrast * (STOPS_HI - pivot));
-    float s = sigmoid(uContrast * (stops - pivot));
-    return lift + (uWhite - lift) * (s - s0) / (s1 - s0);
+vec3 linearToSrgb(vec3 c) {
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
 uint hash(uvec3 v) {
@@ -142,12 +123,11 @@ vec2 distort(vec2 img) {
     return 0.5 + (img - 0.5) * (1.0 + uDistortion * dot(q, q)) / (1.0 + uDistortion * corner2);
 }
 
-// Light on the film plane: linear, anchored, exposed, vignetted, with the film cast and,
-// on flash shots, the disposable flash layer (flash light up, ambient light down).
+// Light on the film plane: linear, anchored, vignetted and, on flash shots, the disposable flash layer (flash light up, ambient light down).
 // img = point of the undistorted image (where the flash map was measured).
 vec3 filmPlane(vec3 srgb, float r2, vec2 img) {
     vec3 lin = max(uAnchor * srgbToLinear(srgb), 0.0);
-    lin *= (uExposure / pow(1.0 + uVignetteK * r2, 2.0)) * uWbGain;
+    lin *= 1.0 / pow(1.0 + uVignetteK * r2, 2.0);
     if (uFlash != 0) {
         float m = uFlash == 1 ? texture(uFlashMap, img).r : uFlashPreview.x * exp(-r2 / uFlashPreview.y);
         float subject = uFlashSubject * (1.0 + uFlashHotspot * exp(-r2 / 0.35));
@@ -204,8 +184,15 @@ void main() {
         }
         src = acc;
     }
+    // Digital oversharpening (unsharp mask, F-011b): halos at a fixed size relative to the image.
+    if (uSharpen > 0.0) {
+        vec2 o = vec2(uSharpenRadius / uImageAspect, uSharpenRadius);
+        vec3 blur = 0.25 * (fetch(p + vec2(o.x, 0.0)) + fetch(p - vec2(o.x, 0.0))
+                          + fetch(p + vec2(0.0, o.y)) + fetch(p - vec2(0.0, o.y)));
+        src = clamp(src + uSharpen * (src - blur), 0.0, 1.0);
+    }
 
-    // 2. Film plane: linearize (camera output is sRGB-encoded), anchor, exposure, vignette, cast.
+    // 2. Film plane: linearize (camera output is sRGB-encoded), anchor, vignette, flash.
     vec3 lin = filmPlane(src, r2, p);
 
     // 3. Glow: halation only around lights (never a uniform cast); bloom moves highlight energy.
@@ -216,24 +203,13 @@ void main() {
         lin = max(lin + uHalationTint * halo + uBloomAmount * (bloom - h), 0.0);
     }
 
-    // 4. Emulsion: saturation, characteristic curve per channel.
-    lin = max(mix(vec3(dot(lin, LUMA)), lin, uSaturation), 0.0);
-    vec3 disp = vec3(
-        filmCurve(lin.r, uPivot.r, uLift.r),
-        filmCurve(lin.g, uPivot.g, uLift.g),
-        filmCurve(lin.b, uPivot.b, uLift.b));
-
-    // 5. LUT slot (colour character, D-003).
-    if (uLutAmount > 0.0) {
-        vec3 coord = clamp(disp, 0.0, 1.0) * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize;
-        disp = mix(disp, texture(uLut, coord).rgb, uLutAmount);
-    }
-
-    // 6. Lab / scan: split-tone.
+    // 4. Film (F-011): the film model as a 3D LUT, from re-encoded camera values to the print.
+    vec3 coord = linearToSrgb(clamp(lin, 0.0, 1.0)) * ((uLutSize - 1.0) / uLutSize) + 0.5 / uLutSize;
+    vec3 disp = texture(uLut, coord).rgb;
     float y = clamp(dot(disp, LUMA), 0.0, 1.0);
-    disp += uShadowTint * (1.0 - y) * (1.0 - y) + uHighlightTint * y * y;
 
-    // 7. Grain: size relative to image height, strongest in mid tones.
+    // 5. Grain (film: strongest in mid tones) or noise (digital: strongest in the shadows),
+    //    size relative to image height.
     if (uGrainAmount > 0.0) {
         vec2 gp = vImage * vec2(uImageAspect, 1.0) * uGrainCells;
         vec3 g = vec3(grainNoise(gp, uSeed));
@@ -241,10 +217,11 @@ void main() {
             vec3 c = vec3(grainNoise(gp, uSeed + 1u), grainNoise(gp, uSeed + 2u), grainNoise(gp, uSeed + 3u));
             g = mix(g, c, uGrainChroma);
         }
-        disp += g * uGrainAmount * 4.0 * y * (1.0 - y);
+        float w = mix(4.0 * y * (1.0 - y), (1.0 - y) * (1.0 - y), uGrainShadow);
+        disp += g * uGrainAmount * w;
     }
 
-    // 8. Output dither (±1 LSB triangular) against banding.
+    // 6. Output dither (±1 LSB triangular) against banding.
     uvec2 pix = uvec2(gl_FragCoord.xy);
     float d = rnd(uvec3(pix, uSeed + 7u)) - rnd(uvec3(pix, uSeed + 13u));
     fragColor = vec4(clamp(disp + d / 255.0, 0.0, 1.0), 1.0);

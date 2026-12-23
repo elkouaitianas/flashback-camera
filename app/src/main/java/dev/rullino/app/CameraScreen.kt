@@ -60,7 +60,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.rullino.filmengine.FilmPreset
+import dev.rullino.filmengine.FilmLuts
 import dev.rullino.filmengine.FilmPresets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -101,7 +104,10 @@ fun CameraScreen() {
     var showSettings by remember { mutableStateOf(false) }
     var showRolls by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(settings.style) }
+    var dateStamp by remember { mutableStateOf(settings.dateStamp) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // Bake the film LUTs off the main thread, before the first preset switch needs them (F-011).
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { FilmLuts.prewarm() } }
     LaunchedEffect(Unit) {
         repository.defaultLab = settings.labDuration
         repository.completeOverdue()
@@ -173,7 +179,7 @@ fun CameraScreen() {
             blink = true
             try {
                 val roll = repository.ensureLoaded(preset.id, settings.style, settings.capacity)
-                val shot = takeShot(context, camera, view, processor, preset, effectOn, repository, roll)
+                val shot = takeShot(context, camera, view, processor, preset, effectOn, dateStamp, repository, roll)
                 lastShot = shot
                 shot.closedRoll?.let { announceClosed(it) }
             } catch (t: Throwable) {
@@ -195,6 +201,7 @@ fun CameraScreen() {
             }
         }
         owner.lifecycle.addObserver(observer)
+        camera.reducedProcessing = settings.reducedProcessing
         camera.bind(owner, view) { error = it.message ?: it.toString() }
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
@@ -206,7 +213,7 @@ fun CameraScreen() {
     ) {
         // Prototype banner: states plainly what works and what does not yet.
         Text(
-            "PROTOTIPO P4.4a · " + (if (rollStyle == RollStyle.DISPOSABLE) "Usa e getta: foto visibili dopo lo sviluppo" else "Libero: foto subito in galleria"),
+            "PROTOTIPO F-011 · " + (if (rollStyle == RollStyle.DISPOSABLE) "Usa e getta: foto visibili dopo lo sviluppo" else "Libero: foto subito in galleria"),
             color = Body, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().padding(top = 8.dp)
                 .background(Accent, RoundedCornerShape(4.dp)).padding(6.dp),
@@ -218,7 +225,7 @@ fun CameraScreen() {
         ) {
             Column {
                 Text(preset.displayName.uppercase(), color = Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("ISO ${preset.iso} · parametri a mano, non calibrato", color = Muted, fontSize = 11.sp)
+                Text("ISO ${preset.iso} · modello di pellicola, bozza", color = Muted, fontSize = 11.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Chip(
@@ -243,7 +250,7 @@ fun CameraScreen() {
                 .background(Color.Black).cornerMarks(Cream),
         ) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
-            if (preset.dateStamp && effectOn) DateStampPreview()
+            if (dateStamp && effectOn) DateStampPreview()
             if (willFlash) {
                 Text(
                     "⚡ flash" + if (effectOn) " · anteprima approssimata" else "",
@@ -348,6 +355,12 @@ fun CameraScreen() {
         PrototypeSettings(settings, onDismiss = {
             showSettings = false
             style = settings.style
+            dateStamp = settings.dateStamp
+            // The phone's processing is set when the camera is bound (M-F011.3): rebind on change.
+            if (camera.reducedProcessing != settings.reducedProcessing) {
+                camera.reducedProcessing = settings.reducedProcessing
+                camera.bind(owner, view) { error = it.message ?: it.toString() }
+            }
             repository.defaultLab = settings.labDuration
             // An empty loaded roll follows the new settings at once.
             scope.launch { repository.changePreset(preset.id, settings.style, settings.capacity) }
@@ -395,7 +408,7 @@ private fun PresetStrip(selected: FilmPreset, enabled: Boolean, onSelect: (FilmP
 }
 
 /**
- * Date stamp preview (Anni '90), drawn by the UI with the same proportions [DateStamp] uses on
+ * Date stamp preview (option for every film, M-F011.3), drawn by the UI with the same proportions [DateStamp] uses on
  * the photo (fractions of the frame), so position and size match.
  */
 @Composable
@@ -459,6 +472,8 @@ private fun PrototypeSettings(settings: AppSettings, onDismiss: () -> Unit) {
     var style by remember { mutableStateOf(settings.style) }
     var lab by remember { mutableStateOf(settings.labDuration) }
     var test by remember { mutableStateOf(settings.testRoll) }
+    var stamp by remember { mutableStateOf(settings.dateStamp) }
+    var reduced by remember { mutableStateOf(settings.reducedProcessing) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Impostazioni (provvisorie)") },
@@ -476,6 +491,15 @@ private fun PrototypeSettings(settings: AppSettings, onDismiss: () -> Unit) {
                 Chip("RULLINO DI PROVA (3 SCATTI): " + if (test) "SÌ" else "NO", active = test) {
                     test = !test
                     settings.testRoll = test
+                }
+                Text("Subito:", fontSize = 12.sp)
+                Chip("DATA SULLA FOTO: " + if (stamp) "SÌ" else "NO", active = stamp) {
+                    stamp = !stamp
+                    settings.dateStamp = stamp
+                }
+                Chip("ELABORAZIONE TELEFONO: " + if (reduced) "RIDOTTA" else "NORMALE", active = reduced) {
+                    reduced = !reduced
+                    settings.reducedProcessing = reduced
                 }
             }
         },

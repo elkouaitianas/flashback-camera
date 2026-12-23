@@ -233,6 +233,15 @@ Nitidezza artificiale, rumore digitale e flash duro andranno nello shader al pas
 
 L'effetto della macchina Flashback, cioè pellicola economica più flash, resta il compito di Usa e getta. Il nome "Flashback" non si usa: è un marchio.
 
+### M-F011.3 — Passo 3: le nuove pellicole nell'app — ✅ APPROVATA (2026-12-23): tutte e quattro le scelte
+Il PO ha chiesto di passare al passo 3. Prima di implementarlo, Claude propone come farlo. Il piano è in `docs/PROTOTYPE_PLAN.md`, sezione "F-011 · passo 3 (proposta)".
+
+Decisioni approvate:
+- i vecchi preset e le parti del motore che sostituiscono vengono rimossi, senza convivenza;
+- la riduzione dell'elaborazione Samsung diventa un interruttore A/B nelle impostazioni del prototipo, e si decide dopo la prova;
+- la data stampata diventa un'impostazione globale;
+- nitidezza artificiale e rumore digitale di Digitale 2000 vengono resi nello shader.
+
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
 - **Decisione:** **C — Analogico tattile.**
@@ -296,14 +305,7 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 ## In discussione
 
-### M-F011.3 — Passo 3: le nuove pellicole nell'app (proposta, 2026-12-23)
-Il PO ha chiesto di passare al passo 3. Prima di implementarlo, Claude propone come farlo. Il piano è in `docs/PROTOTYPE_PLAN.md`, sezione "F-011 · passo 3 (proposta)".
-
-Decisioni da approvare:
-- i vecchi preset e le parti del motore che sostituiscono vengono rimossi, senza convivenza;
-- la riduzione dell'elaborazione Samsung diventa un interruttore A/B nelle impostazioni del prototipo, e si decide dopo la prova;
-- la data stampata diventa un'impostazione globale;
-- nitidezza artificiale e rumore digitale di Digitale 2000 vengono resi nello shader.
+(nessuna)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -430,3 +432,4 @@ Decisioni da approvare:
 - 2026-12-23: il PO approva la lista F-011a (6 pellicole, data come opzione).
 - 2026-12-23: il PO approva il passo 2 di F-011 (fogli offline), con foto libere più sue. Le sue foto vanno in un repository privato separato, perché questo repository è pubblico. Prima bozza: `docs/lookdev/f011_bozza1.html`.
 - 2026-12-23: il PO trova le pellicole poco diverse (bozza 3, differenze molto più marcate) e chiede il parere di Claude. Approvata F-011b: "Digitale 2000" al posto di Ritratto.
+- 2026-12-23: il PO approva il passo 3 di F-011 (M-F011.3).
