@@ -206,6 +206,20 @@ Piano, con approvazione a ogni passo:
 
 Le alternative B (ritocco dei parametri a mano) e C (calibrazione su scatti a pellicola) sono state scartate. C resta possibile in seguito, per rifinire (Q-08).
 
+### F-011a — Nuova lista dei preset — ✅ APPROVATA (2026-12-23)
+Proposta: 6 pellicole molto diverse tra loro, ciascuna con un uso chiaro. I nomi sono provvisori e descrittivi: nessun marchio (P-001).
+1. **Usa e getta** (800): la firma dell'app. Pensata per il flash, con ombre verde-ciano, colori pieni, grana grossa e ottica morbida con vignettatura.
+2. **Oro** (200): pellicola amatoriale calda. Pelle dorata, gialli e rossi forti, blu contenuti, sole del pomeriggio.
+3. **Ritratto** (400): contrasto morbido, toni pastello, pelle fedele, alte luci che non bruciano, grana fine.
+4. **Diapositiva** (100): neri profondi, contrasto alto, colori saturi, cieli blu intensi. Per paesaggi in pieno sole.
+5. **Notte** (800, bilanciata per luce artificiale): fredda alla luce del giorno, con aloni rossi attorno alle luci. Per sere e interni.
+6. **Bianco e nero** (400): grana marcata, neri pieni, toni medi ricchi.
+
+Cambiamenti rispetto ad oggi:
+- escono Vivido, Verde, Anni '90 e Compatta;
+- la data stampata diventa un'opzione attivabile su ogni pellicola, invece che una caratteristica di Anni '90;
+- l'alone e l'ottica economica di Compatta restano disponibili come elementi da usare dentro le nuove pellicole.
+
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
 - **Decisione:** **C — Analogico tattile.**
@@ -269,19 +283,7 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 ## In discussione
 
-### F-011a — Nuova lista dei preset (proposta, 2026-12-23)
-Proposta: 6 pellicole molto diverse tra loro, ciascuna con un uso chiaro. I nomi sono provvisori e descrittivi: nessun marchio (P-001).
-1. **Usa e getta** (800): la firma dell'app. Pensata per il flash, con ombre verde-ciano, colori pieni, grana grossa e ottica morbida con vignettatura.
-2. **Oro** (200): pellicola amatoriale calda. Pelle dorata, gialli e rossi forti, blu contenuti, sole del pomeriggio.
-3. **Ritratto** (400): contrasto morbido, toni pastello, pelle fedele, alte luci che non bruciano, grana fine.
-4. **Diapositiva** (100): neri profondi, contrasto alto, colori saturi, cieli blu intensi. Per paesaggi in pieno sole.
-5. **Notte** (800, bilanciata per luce artificiale): fredda alla luce del giorno, con aloni rossi attorno alle luci. Per sere e interni.
-6. **Bianco e nero** (400): grana marcata, neri pieni, toni medi ricchi.
-
-Cambiamenti rispetto ad oggi:
-- escono Vivido, Verde, Anni '90 e Compatta;
-- la data stampata diventa un'opzione attivabile su ogni pellicola, invece che una caratteristica di Anni '90;
-- l'alone e l'ottica economica di Compatta restano disponibili come elementi da usare dentro le nuove pellicole.
+(nessuna)
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -405,3 +407,4 @@ Cambiamenti rispetto ad oggi:
 
 - 2026-12-23: il PO trova brutti i preset (colori finti, slavati, troppo digitali, tutti uguali) e chiede di rifarli da capo. Aperta F-011; prima decisione: il metodo.
 - 2026-12-23: il PO approva il metodo A per F-011. Proposta F-011a (lista dei preset).
+- 2026-12-23: il PO approva la lista F-011a (6 pellicole, data come opzione).
