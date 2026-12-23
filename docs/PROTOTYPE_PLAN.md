@@ -570,3 +570,33 @@ Il test sulle differenze tra pellicole ora chiede uno scarto medio di almeno 0,0
 - alte luci che bruciano di colpo: ciò che supera il `clipPoint` (0,9) diventa bianco puro, invece della spalla morbida della pellicola.
 
 Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libere: `docs/lookdev/f011_bozza4.html`.
+
+---
+
+## F-011 · passo 3 (proposta, da approvare)
+
+1. **Shader.**
+   - Restano: ottica, linearizzazione, ancoraggio, vignettatura, flash e alone, nella luce lineare.
+   - Poi una **LUT 3D unica** (il modello di pellicola, 33³ in RGB16F), che sostituisce saturazione, curva, LUT procedurale e split-tone.
+   - Poi la grana, che dipende dalla luminanza e dal tipo di pellicola, e il dither.
+   - Per Digitale 2000: nitidezza artificiale e rumore digitale (cromatico, nelle ombre), in unità relative all'altezza dell'immagine, così mirino e foto restano coerenti.
+2. **Preset.**
+   - Le 6 pellicole sono: modello colore (`FilmStock`) più effetti spaziali (grana, vignettatura, ottica, alone, nitidezza).
+   - Escono i 7 vecchi preset, `ProceduralLut` e la vecchia curva.
+   - Un rullino con un preset rimosso continua con Usa e getta.
+3. **Elaborazione Samsung.**
+   - Interruttore "normale / ridotta" nelle impostazioni del prototipo: nitidezza e riduzione del rumore al minimo, via Camera2 su mirino e scatto.
+   - Lo schermo di confronto mostra cosa il telefono ha davvero applicato.
+   - Si decide dopo la prova sull'S25.
+4. **Data stampata.** Opzione globale "Data sulla foto" nelle impostazioni, valida per ogni pellicola.
+5. **Verifica.**
+   - Test unitari: layout della texture e LUT uguale al modello.
+   - Parità GPU/CPU aggiornata (`tools/shader_preview`).
+   - Agente verificatore.
+   - APK 0.7.0 per l'S25.
+6. **Prove sull'S25.**
+   - Le 6 pellicole nel mirino e in foto, coerenti tra loro.
+   - Fluidità del mirino.
+   - Interruttore Samsung A/B.
+   - Data stampata.
+   - Si possono unire alle prove ancora aperte di P4.4a.

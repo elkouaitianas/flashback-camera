@@ -296,7 +296,14 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 ## In discussione
 
-(nessuna)
+### M-F011.3 — Passo 3: le nuove pellicole nell'app (proposta, 2026-12-23)
+Il PO ha chiesto di passare al passo 3. Prima di implementarlo, Claude propone come farlo. Il piano è in `docs/PROTOTYPE_PLAN.md`, sezione "F-011 · passo 3 (proposta)".
+
+Decisioni da approvare:
+- i vecchi preset e le parti del motore che sostituiscono vengono rimossi, senza convivenza;
+- la riduzione dell'elaborazione Samsung diventa un interruttore A/B nelle impostazioni del prototipo, e si decide dopo la prova;
+- la data stampata diventa un'impostazione globale;
+- nitidezza artificiale e rumore digitale di Digitale 2000 vengono resi nello shader.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
