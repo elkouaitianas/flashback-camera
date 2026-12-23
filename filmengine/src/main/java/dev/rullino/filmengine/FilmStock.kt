@@ -23,6 +23,12 @@ data class FilmStock(
      */
     val highlightExpansion: Float = 0.75f,
 
+    /**
+     * Display input level that prints as paper white (1 = only true white). Below 1, everything
+     * brighter clips hard, as on a digital sensor (no film shoulder).
+     */
+    val clipPoint: Float = 1f,
+
     // --- Negative ---
     /** Layer sensitivity balance (≠ 1 = a film balanced for another light, e.g. tungsten). */
     val balance: Rgb = Rgb(1f),

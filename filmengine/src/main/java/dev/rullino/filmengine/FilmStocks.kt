@@ -1,7 +1,7 @@
 package dev.rullino.filmengine
 
 /**
- * The six films of F-011a, draft 3 for the offline contact sheets (pushed far apart after PO feedback) (F-011, step 2).
+ * The six films of F-011a (with F-011b: Digitale 2000 replaces Ritratto), draft 3 for the offline contact sheets (pushed far apart after PO feedback) (F-011, step 2).
  * Names are provisional and descriptive (P-001): each one is inspired by a family of films,
  * not a copy of a trademarked product.
  */
@@ -42,18 +42,21 @@ object FilmStocks {
     )
 
     /**
-     * Portrait film, ISO 400: airy and pastel. Bright, low contrast, soft colours, peachy-pink skin,
-     * quiet greens, highlights that never clip.
+     * Not a film: an early-2000s compact digital camera (F-011b, replaces Ritratto). Cool, clean
+     * white balance; contrasty, glossy colours (saturated blues and reds, yellow-greens, pinkish
+     * skin); clean black shadows; highlights that clip hard instead of rolling off.
+     * Oversharpening, digital noise and the harsh flash belong to the shader (step 3).
      */
-    val Ritratto = FilmStock(
-        id = "ritratto", displayName = "Ritratto", iso = 400,
-        exposureEv = 0.35f, crosstalk = 0.10f, toe = Rgb(-5.0f), shoulder = Rgb(6f), interlayer = 0.0f,
-        contrast = 0.86f, black = Rgb(0.045f, 0.042f, 0.046f), white = 0.97f, midGrey = 0.50f,
-        labTint = Rgb(1.04f, 1.0f, 0.99f), saturation = 0.72f,
+    val Digitale = FilmStock(
+        id = "digitale", displayName = "Digitale 2000", iso = 200,
+        exposureEv = 0.1f, highlightExpansion = 0f, clipPoint = 0.9f,
+        crosstalk = -0.03f, toe = Rgb(-6f), shoulder = Rgb(8f), curveSoftness = 0.8f, interlayer = 0f,
+        contrast = 1.25f, black = Rgb(0.01f, 0.01f, 0.014f), white = 1.0f, midGrey = 0.48f,
+        labTint = Rgb(0.96f, 1.0f, 1.06f), saturation = 1.15f,
         hueBands = listOf(
-            HueBand(hueDeg = 50f, widthDeg = 35f, shiftDeg = -6f, chroma = 1.2f, lightness = 0.02f), // peachy skin
-            HueBand(hueDeg = 142f, widthDeg = 50f, shiftDeg = 10f, chroma = 0.7f),                   // quiet greens
-            HueBand(hueDeg = 255f, widthDeg = 50f, chroma = 0.85f, lightness = 0.03f),               // pale skies
+            HueBand(hueDeg = 50f, widthDeg = 35f, shiftDeg = -8f, chroma = 1.05f),    // pinkish skin
+            HueBand(hueDeg = 130f, widthDeg = 45f, shiftDeg = -12f, chroma = 1.15f),  // yellow-greens
+            HueBand(hueDeg = 255f, widthDeg = 50f, shiftDeg = -4f, chroma = 1.2f),    // glossy blues
         ),
     )
 
@@ -102,5 +105,5 @@ object FilmStocks {
         paperTone = Rgb(1.0f, 0.985f, 0.95f),
     )
 
-    val all = listOf(UsaEGetta, Oro, Ritratto, Diapositiva, Notte, BiancoENero)
+    val all = listOf(UsaEGetta, Oro, Digitale, Diapositiva, Notte, BiancoENero)
 }

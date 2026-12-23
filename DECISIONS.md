@@ -220,6 +220,19 @@ Cambiamenti rispetto ad oggi:
 - la data stampata diventa un'opzione attivabile su ogni pellicola, invece che una caratteristica di Anni '90;
 - l'alone e l'ottica economica di Compatta restano disponibili come elementi da usare dentro le nuove pellicole.
 
+### F-011b — "Digitale 2000" al posto di Ritratto — ✅ APPROVATA (2026-12-23)
+Il PO ha chiesto quale preset desse l'effetto di una foto da fotocamera digitale. Nessuno dei sei lo dava, così ha chiesto di aggiungerlo al posto di quello che convinceva meno a Claude: Ritratto, troppo vicino al difetto "slavato".
+
+"Digitale 2000" (nome provvisorio) imita una compatta digitale dei primi anni 2000 e non una pellicola:
+- bilanciamento del bianco freddo e pulito;
+- contrasto e colori lucidi;
+- neri puliti;
+- alte luci che bruciano di colpo, grazie al nuovo parametro `clipPoint` del modello.
+
+Nitidezza artificiale, rumore digitale e flash duro andranno nello shader al passo 3. La data stampata resta un'opzione, come per tutte le pellicole (F-011a).
+
+L'effetto della macchina Flashback, cioè pellicola economica più flash, resta il compito di Usa e getta. Il nome "Flashback" non si usa: è un marchio.
+
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
 - **Decisione:** **C — Analogico tattile.**
@@ -409,3 +422,4 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 - 2026-12-23: il PO approva il metodo A per F-011. Proposta F-011a (lista dei preset).
 - 2026-12-23: il PO approva la lista F-011a (6 pellicole, data come opzione).
 - 2026-12-23: il PO approva il passo 2 di F-011 (fogli offline), con foto libere più sue. Le sue foto vanno in un repository privato separato, perché questo repository è pubblico. Prima bozza: `docs/lookdev/f011_bozza1.html`.
+- 2026-12-23: il PO trova le pellicole poco diverse (bozza 3, differenze molto più marcate) e chiede il parere di Claude. Approvata F-011b: "Digitale 2000" al posto di Ritratto.

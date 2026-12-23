@@ -57,6 +57,16 @@ class FilmModelTest {
         }
     }
 
+    @Test fun digitalClipsHighlightsWhileFilmRollsThemOff() {
+        // Digitale 2000: anything above the clip point is paper white, like a digital sensor.
+        val digital = FilmModel(FilmStocks.Digitale)
+        val clipped = digital.apply(grey(0.93f))
+        for (c in 0..2) assertEquals(1f, clipped[c], 0.002f)
+        // Film keeps separation in the same highlights (a shoulder, not a wall).
+        val film = FilmModel(FilmStocks.UsaEGetta)
+        assertTrue(luma(film.apply(grey(0.98f))) - luma(film.apply(grey(0.88f))) > 0.01f)
+    }
+
     @Test fun blackAndWhiteHasNoColour() {
         val m = FilmModel(FilmStocks.BiancoENero)
         val colours = listOf(floatArrayOf(0.8f, 0.1f, 0.1f), floatArrayOf(0.1f, 0.3f, 0.9f), floatArrayOf(0.9f, 0.7f, 0.5f))

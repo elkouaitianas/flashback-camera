@@ -564,3 +564,9 @@ Due correzioni nel modello:
 - la saturazione e le correzioni per tinta non toccano i grigi, né la dominante grigia della pellicola (soglia di croma Oklab 0,025).
 
 Il test sulle differenze tra pellicole ora chiede uno scarto medio di almeno 0,06, prima era 0,03. Bozza con le foto libere: `docs/lookdev/f011_bozza3.html`.
+
+**Bozza 4 (2026-12-23), F-011b.** Ritratto esce ed entra **Digitale 2000**:
+- bianco freddo e pulito, colori lucidi (blu e rossi saturi, verdi tendenti al giallo, pelle leggermente rosata), neri puliti;
+- alte luci che bruciano di colpo: ciò che supera il `clipPoint` (0,9) diventa bianco puro, invece della spalla morbida della pellicola.
+
+Nuovo test `digitalClipsHighlightsWhileFilmRollsThemOff`. Bozza con le foto libere: `docs/lookdev/f011_bozza4.html`.

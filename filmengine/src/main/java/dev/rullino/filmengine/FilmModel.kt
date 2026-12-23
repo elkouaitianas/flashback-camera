@@ -47,9 +47,10 @@ class FilmModel(val stock: FilmStock) {
         // Print-curve slope: d log2(L) / d stop = contrast at mid grey (green channel).
         val s = (mid - lMin[1]) / (lMax - lMin[1])
         slope = stock.contrast * mid * LN2 / ((lMax - lMin[1]) * s * (1f - s))
-        // Input white (after the highlight recovery) prints at paper white, per channel, so
-        // whites stay clean. Lab balance: per-channel offset so that mid grey prints at mid × tint.
-        val whiteY = density(scene(floatArrayOf(1f, 1f, 1f))).let { d -> FloatArray(3) { d[it] - greyDensity[it] } }
+        // Input white (or the clip point, after the highlight recovery) prints at paper white, per
+        // channel, so whites stay clean; anything brighter than the clip point clips. Lab balance: per-channel offset so that mid grey prints at mid × tint.
+        val clip = stock.clipPoint
+        val whiteY = density(scene(floatArrayOf(clip, clip, clip))).let { d -> FloatArray(3) { d[it] - greyDensity[it] } }
         offset = FloatArray(3)
         whiteNorm = FloatArray(3)
         for (c in 0..2) {
