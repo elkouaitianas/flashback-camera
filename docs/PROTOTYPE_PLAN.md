@@ -544,3 +544,9 @@ Comandi:
 ./gradlew :filmengine:testDebugUnitTest --tests '*LookSheetExportTest*' -Plookdev.out=build/lookdev
 python3 tools/lookdev/contact_sheet.py build/lookdev tools/lookdev/photos
 ```
+
+**Bozza 2 (2026-12-23).** Il PO ha caricato 10 foto dell'S25 nel repository privato `rullino-foto-prova`: scene di sera, ritratti, neve, cielo. I fogli generati su queste foto restano fuori dal repository e vengono mandati solo in chat. Due correzioni:
+- **Velo sulle scene notturne.** Il nero di base e lo scarto tra i piedi delle curve dei tre strati coloravano le grandi aree scure (verde in Usa e getta, marrone in Oro). I neri sono più bassi e lo scarto è più piccolo; la dominante nelle ombre resta, più discreta.
+- **Foto ruotate.** Lo script rispetta l'orientamento EXIF.
+
+Bozza con le foto libere: `docs/lookdev/f011_bozza2.html`.
