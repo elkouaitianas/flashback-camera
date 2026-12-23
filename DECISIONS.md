@@ -245,7 +245,14 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 ## In discussione
 
-(nessuna)
+### F-011 — Rifare da capo i preset (proposta, 2026-12-23)
+Il PO ha usato i preset per alcuni giorni e li trova brutti. Vanno rifatti tutti, lista compresa. Difetti indicati: colori finti, immagini slavate e piatte, aspetto troppo digitale, preset tutti uguali.
+Prima decisione da prendere: il **metodo**.
+- **A (raccomandata)**: nuovo modello di pellicola che genera una LUT 3D, unica per mirino e foto. In aggiunta, riduzione dell'elaborazione Samsung all'origine e prove offline sulle foto originali del PO.
+- **B**: ritoccare a mano i parametri del motore attuale con un pannello di regolazione.
+- **C**: calibrare su scatti veri a pellicola, cioè la stessa scena fotografata col telefono e a pellicola (Q-08).
+
+P4.4a resta in verifica: il lavoro sui preset non tocca il codice del rullino.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -366,3 +373,5 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 - 2026-12-18: Fase 1 completata.
   - Il repository principale era vuoto. Sono stati aggiunti **solo documenti** (nessun codice applicativo): `PRODUCT_VISION.md`, `TECHNICAL_RESEARCH.md`, `DECISIONS.md` e `docs/research/` (i report di dettaglio delle tre ricerche delegate).
+
+- 2026-12-23: il PO trova brutti i preset (colori finti, slavati, troppo digitali, tutti uguali) e chiede di rifarli da capo. Aperta F-011; prima decisione: il metodo.
