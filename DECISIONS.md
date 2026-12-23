@@ -182,6 +182,30 @@ Problema emerso dalla prima prova sull'S25 (0.5.0): col flash il telefono espone
 
 Dettaglio tecnico (scelto in implementazione): CameraX 1.7 permette impostazioni Camera2 solo-foto, ma fissate quando si collega la camera. Cambiarle a ogni scatto (in AUTO il flash si decide al momento) richiederebbe di ricollegare la camera, con un ritardo di scatto. Quindi il LED è acceso come torcia per pochi fotogrammi, con l'esposizione manuale, e la foto parte solo quando i metadati confermano tempo e LED. Se la torcia risultasse troppo debole, la variante con impulso singolo (solo in SÌ, ricollegando la camera) è il passo successivo da discutere.
 
+### F-011 — Rifare da capo i preset — ✅ APPROVATA (2026-12-23): metodo A
+Motivo: il PO trova brutti i preset attuali, per quattro difetti: colori finti, immagini slavate e piatte, aspetto troppo digitale, preset tutti uguali. Vanno rifatti tutti, lista compresa.
+
+**Metodo A.** Il motore attuale usa guadagni, saturazione globale e velature additive. Al suo posto entra un modello di pellicola in due stadi:
+- **negativo**: curve di densità diverse per ogni strato, con piede e spalla, più l'interazione tra gli strati;
+- **stampa o scansione di laboratorio**.
+
+Il modello genera una LUT 3D che mirino e foto usano allo stesso modo, quindi la coerenza resta (D-001).
+
+Restano invariati, in shader:
+- grana, che diventa dipendente dalla luminanza;
+- alone;
+- vignettatura;
+- ottica.
+
+In più, si prova a ridurre l'elaborazione del Samsung allo scatto (nitidezza, riduzione del rumore, mappatura dei toni). Quanto si riesca davvero va verificato sull'S25.
+
+Piano, con approvazione a ogni passo:
+1. nuova lista dei preset;
+2. fogli di confronto offline;
+3. integrazione nell'app e prova sull'S25.
+
+Le alternative B (ritocco dei parametri a mano) e C (calibrazione su scatti a pellicola) sono state scartate. C resta possibile in seguito, per rifinire (Q-08).
+
 ### F-009 — Direzione visiva dell'interfaccia ✅
 - **Stato:** APPROVATA dal product owner il 2026-12-18, dopo aver visto i mockup (`docs/mockups/ui_directions/`).
 - **Decisione:** **C — Analogico tattile.**
@@ -245,14 +269,19 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 
 ## In discussione
 
-### F-011 — Rifare da capo i preset (proposta, 2026-12-23)
-Il PO ha usato i preset per alcuni giorni e li trova brutti. Vanno rifatti tutti, lista compresa. Difetti indicati: colori finti, immagini slavate e piatte, aspetto troppo digitale, preset tutti uguali.
-Prima decisione da prendere: il **metodo**.
-- **A (raccomandata)**: nuovo modello di pellicola che genera una LUT 3D, unica per mirino e foto. In aggiunta, riduzione dell'elaborazione Samsung all'origine e prove offline sulle foto originali del PO.
-- **B**: ritoccare a mano i parametri del motore attuale con un pannello di regolazione.
-- **C**: calibrare su scatti veri a pellicola, cioè la stessa scena fotografata col telefono e a pellicola (Q-08).
+### F-011a — Nuova lista dei preset (proposta, 2026-12-23)
+Proposta: 6 pellicole molto diverse tra loro, ciascuna con un uso chiaro. I nomi sono provvisori e descrittivi: nessun marchio (P-001).
+1. **Usa e getta** (800): la firma dell'app. Pensata per il flash, con ombre verde-ciano, colori pieni, grana grossa e ottica morbida con vignettatura.
+2. **Oro** (200): pellicola amatoriale calda. Pelle dorata, gialli e rossi forti, blu contenuti, sole del pomeriggio.
+3. **Ritratto** (400): contrasto morbido, toni pastello, pelle fedele, alte luci che non bruciano, grana fine.
+4. **Diapositiva** (100): neri profondi, contrasto alto, colori saturi, cieli blu intensi. Per paesaggi in pieno sole.
+5. **Notte** (800, bilanciata per luce artificiale): fredda alla luce del giorno, con aloni rossi attorno alle luci. Per sere e interni.
+6. **Bianco e nero** (400): grana marcata, neri pieni, toni medi ricchi.
 
-P4.4a resta in verifica: il lavoro sui preset non tocca il codice del rullino.
+Cambiamenti rispetto ad oggi:
+- escono Vivido, Verde, Anni '90 e Compatta;
+- la data stampata diventa un'opzione attivabile su ogni pellicola, invece che una caratteristica di Anni '90;
+- l'alone e l'ottica economica di Compatta restano disponibili come elementi da usare dentro le nuove pellicole.
 
 ## Alternative scartate (con D-001, 2026-12-18)
 
@@ -375,3 +404,4 @@ P4.4a resta in verifica: il lavoro sui preset non tocca il codice del rullino.
   - Il repository principale era vuoto. Sono stati aggiunti **solo documenti** (nessun codice applicativo): `PRODUCT_VISION.md`, `TECHNICAL_RESEARCH.md`, `DECISIONS.md` e `docs/research/` (i report di dettaglio delle tre ricerche delegate).
 
 - 2026-12-23: il PO trova brutti i preset (colori finti, slavati, troppo digitali, tutti uguali) e chiede di rifarli da capo. Aperta F-011; prima decisione: il metodo.
+- 2026-12-23: il PO approva il metodo A per F-011. Proposta F-011a (lista dei preset).
