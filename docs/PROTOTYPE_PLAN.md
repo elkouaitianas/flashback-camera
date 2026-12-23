@@ -504,3 +504,43 @@ L'agente ha aggiunto 24 test di accettazione. Ha trovato questi difetti, tutti c
 Resta, accettato per ora: se l'app si chiude proprio tra la copia in galleria e l'aggiornamento del database, una foto può comparire due volte. È un caso raro, da rivedere prima della pubblicazione.
 
 Test: 78, tutti superati (2 schermate, 4 di accettazione dell'app, 37 del motore, 35 del rullino).
+
+---
+
+## F-011 · Nuove pellicole: passo 2, fogli di confronto offline (in corso)
+
+Il metodo A è approvato (F-011) e la lista delle 6 pellicole pure (F-011a). L'app non è ancora toccata: il mirino usa ancora i vecchi preset.
+
+**Cosa c'è:**
+- `filmengine/.../FilmStock.kt` e `FilmModel.kt`: il modello di pellicola, scritto da zero (D-002) in quattro fasi.
+  1. Scena: linearizzazione e recupero delle alte luci schiacciate dal telefono, calcolato sulla luminanza.
+  2. Negativo: tre strati con sensibilità sovrapposte, ciascuno con la propria curva (piede, tratto lineare, spalla), più l'effetto tra gli strati.
+  3. Stampa: curva a S per canale, con il grigio medio bilanciato dal laboratorio e il bianco carta garantito.
+  4. Carattere: in Oklab, croma e correzioni per singola tinta, con adattamento al gamut che non sposta la tinta.
+
+  Il modello viene "cotto" in una LUT 3D 33³, la stessa che useranno mirino e foto.
+- `FilmStocks.kt`: prima bozza di Usa e getta, Oro, Ritratto, Diapositiva, Notte, Bianco e nero.
+- `FilmModelTest` (11 test):
+  - rampa di grigi monotona;
+  - grigio medio, bianco e nero ai valori previsti; neri mai slavati (≤ 0,10);
+  - bianco e nero senza colore, ma che separa i colori per luminosità;
+  - uscita sempre nel gamut;
+  - le correzioni per tinta non toccano i grigi;
+  - ogni pellicola ha la dominante prevista nelle ombre;
+  - pellicole tra loro diverse in modo visibile;
+  - LUT fedele al modello.
+- Strumento dei fogli di confronto:
+  - `LookSheetExportTest` esporta le LUT in formato `.cube`, solo se gli si passa `-Plookdev.out`;
+  - `tools/lookdev/contact_sheet.py` le applica con la stessa interpolazione trilineare della GPU e genera la pagina HTML.
+- Foto di prova CC0 o di pubblico dominio in `tools/lookdev/photos/`, con licenze in `LICENSES.md`, più una tavola di prova generata dal codice. Le foto dell'S25 del PO andranno in un repository privato separato, mai in questo, che è pubblico.
+- Prima bozza dei fogli: `docs/lookdev/f011_bozza1.html`.
+
+**Cosa manca e dove si vedrà:**
+- grana dipendente dalla luminanza, alone (Notte), vignettatura e ottica: si vedranno nello shader, al passo 3;
+- riduzione dell'elaborazione Samsung allo scatto: da verificare sull'S25, al passo 3.
+
+Comandi:
+```bash
+./gradlew :filmengine:testDebugUnitTest --tests '*LookSheetExportTest*' -Plookdev.out=build/lookdev
+python3 tools/lookdev/contact_sheet.py build/lookdev tools/lookdev/photos
+```

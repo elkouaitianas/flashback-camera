@@ -408,3 +408,4 @@ Piano proposto in `docs/PROTOTYPE_PLAN.md` (sezione P4.4): tre sotto-milestone (
 - 2026-12-23: il PO trova brutti i preset (colori finti, slavati, troppo digitali, tutti uguali) e chiede di rifarli da capo. Aperta F-011; prima decisione: il metodo.
 - 2026-12-23: il PO approva il metodo A per F-011. Proposta F-011a (lista dei preset).
 - 2026-12-23: il PO approva la lista F-011a (6 pellicole, data come opzione).
+- 2026-12-23: il PO approva il passo 2 di F-011 (fogli offline), con foto libere più sue. Le sue foto vanno in un repository privato separato, perché questo repository è pubblico. Prima bozza: `docs/lookdev/f011_bozza1.html`.
