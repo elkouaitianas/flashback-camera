@@ -30,8 +30,9 @@ class FilmModelTest {
 
     @Test fun midGreyPrintsAtMidGreyTimesLabTint() {
         for (m in models) {
-            // Display value that is 18 % linear: the film's mid grey (exposure 0, tiny highlight recovery).
-            val out = m.apply(grey(ToneCurve.linearToSrgb(0.18f)))
+            // Display value that is 18 % linear after the film's exposure shift: the film's mid grey.
+            val input = 0.18f / Math.pow(2.0, m.stock.exposureEv.toDouble()).toFloat()
+            val out = m.apply(grey(ToneCurve.linearToSrgb(input)))
             val tint = if (m.stock.monochrome != null) m.stock.paperTone.toArray() else m.stock.labTint.toArray()
             for (c in 0..2) {
                 val expected = ToneCurve.linearToSrgb(ToneCurve.srgbToLinear(m.stock.midGrey) * tint[c])
@@ -109,7 +110,7 @@ class FilmModelTest {
         val outs = models.map { m -> samples.map { m.apply(it) } }
         for (i in models.indices) for (j in i + 1 until models.size) {
             val diff = samples.indices.map { k -> (0..2).maxOf { c -> abs(outs[i][k][c] - outs[j][k][c]) } }.average()
-            assertTrue("${models[i].stock.id} vs ${models[j].stock.id} too similar: $diff", diff > 0.03)
+            assertTrue("${models[i].stock.id} vs ${models[j].stock.id} too similar: $diff", diff > 0.06)
         }
     }
 

@@ -1,84 +1,105 @@
 package dev.rullino.filmengine
 
 /**
- * The six films of F-011a, first draft for the offline contact sheets (F-011, step 2).
+ * The six films of F-011a, draft 3 for the offline contact sheets (pushed far apart after PO feedback) (F-011, step 2).
  * Names are provisional and descriptive (P-001): each one is inspired by a family of films,
  * not a copy of a trademarked product.
  */
 object FilmStocks {
-    /** Disposable camera, ISO 800, made for the flash: green-cyan shadows, full colours. */
+    /**
+     * Disposable camera, ISO 800, made for the flash. Strong crossover: cyan-green shadows, warm
+     * yellow-orange highlights; punchy contrast; hot reds and yellows; greens pushed toward teal.
+     */
     val UsaEGetta = FilmStock(
         id = "usa_e_getta", displayName = "Usa e getta", iso = 800,
-        crosstalk = 0.04f, layerGamma = Rgb(0.96f, 1.0f, 1.04f),
-        toe = Rgb(-4.8f, -4.3f, -4.4f), shoulder = Rgb(4.2f, 4.6f, 4.4f), interlayer = 0.08f,
-        contrast = 1.18f, black = Rgb(0.025f, 0.042f, 0.038f), white = 0.96f,
-        labTint = Rgb(1.03f, 1.0f, 0.95f), saturation = 1.04f,
+        crosstalk = 0.02f, layerGamma = Rgb(1.10f, 1.0f, 0.86f),
+        toe = Rgb(-4.6f, -4.2f, -4.3f), shoulder = Rgb(4.0f, 4.4f, 4.2f), interlayer = 0.15f,
+        contrast = 1.32f, black = Rgb(0.02f, 0.04f, 0.04f), white = 0.96f,
+        labTint = Rgb(1.02f, 1.04f, 0.90f), saturation = 1.12f,
         hueBands = listOf(
-            HueBand(hueDeg = 30f, widthDeg = 35f, chroma = 1.12f),               // reds pop
-            HueBand(hueDeg = 142f, widthDeg = 45f, shiftDeg = 8f, chroma = 0.92f), // greens toward teal
-        ),
-    )
-
-    /** Warm consumer film, ISO 200: golden skin, strong yellows and reds, restrained blues. */
-    val Oro = FilmStock(
-        id = "oro", displayName = "Oro", iso = 200,
-        crosstalk = 0.05f, layerGamma = Rgb(1.03f, 1.0f, 0.94f),
-        toe = Rgb(-4.4f, -4.7f, -5.0f), interlayer = 0.15f,
-        contrast = 1.12f, black = Rgb(0.028f, 0.022f, 0.017f), white = 0.97f,
-        labTint = Rgb(1.06f, 1.01f, 0.89f), saturation = 1.02f,
-        hueBands = listOf(
-            HueBand(hueDeg = 75f, widthDeg = 45f, shiftDeg = -4f, chroma = 1.15f), // orange/yellow glow
-            HueBand(hueDeg = 264f, widthDeg = 50f, shiftDeg = -10f, chroma = 0.85f), // blues toward cyan, softer
-        ),
-    )
-
-    /** Portrait film, ISO 400: soft contrast, pastel colours, faithful skin, highlights that hold. */
-    val Ritratto = FilmStock(
-        id = "ritratto", displayName = "Ritratto", iso = 400,
-        crosstalk = 0.06f, toe = Rgb(-5.0f), shoulder = Rgb(6f), interlayer = 0.05f,
-        contrast = 0.98f, black = Rgb(0.03f, 0.029f, 0.032f), white = 0.97f, midGrey = 0.47f,
-        labTint = Rgb(1.02f, 1.0f, 0.98f), saturation = 0.92f,
-        hueBands = listOf(
-            HueBand(hueDeg = 55f, widthDeg = 30f, chroma = 1.05f, lightness = 0.01f), // gentle skin
-            HueBand(hueDeg = 142f, widthDeg = 45f, chroma = 0.85f),
-        ),
-    )
-
-    /** Slide film, ISO 100: deep blacks, high contrast, saturated colours, intense blue skies. */
-    val Diapositiva = FilmStock(
-        id = "diapositiva", displayName = "Diapositiva", iso = 100,
-        exposureEv = -0.2f, highlightExpansion = 0.6f,
-        crosstalk = 0.0f, toe = Rgb(-3.2f), shoulder = Rgb(3.4f), curveSoftness = 1.0f, interlayer = 0.06f,
-        contrast = 1.3f, black = Rgb(0.012f, 0.012f, 0.02f), white = 0.98f, midGrey = 0.44f,
-        labTint = Rgb(1.0f, 1.0f, 1.02f), saturation = 0.97f,
-        hueBands = listOf(
-            HueBand(hueDeg = 255f, widthDeg = 45f, shiftDeg = 4f, chroma = 1.2f, lightness = -0.02f), // deep blue skies
-            HueBand(hueDeg = 142f, widthDeg = 40f, chroma = 1.08f),
+            HueBand(hueDeg = 30f, widthDeg = 35f, chroma = 1.2f),                    // hot reds
+            HueBand(hueDeg = 100f, widthDeg = 35f, shiftDeg = -6f, chroma = 1.2f),   // yellows
+            HueBand(hueDeg = 142f, widthDeg = 50f, shiftDeg = 22f, chroma = 0.85f),  // greens → teal
+            HueBand(hueDeg = 255f, widthDeg = 45f, shiftDeg = -18f, chroma = 0.9f),  // blues → cyan
         ),
     )
 
     /**
-     * Night film, ISO 800, balanced for artificial light: cool by day, cyan shadows, warm lights.
-     * The red halos around lights come from the shader's halation (step 3).
+     * Warm consumer film, ISO 200: everything golden. Amber mids, honey skin, strong yellows and
+     * oranges, blues turned toward a soft cyan, creamy highlights.
      */
-    val Notte = FilmStock(
-        id = "notte", displayName = "Notte", iso = 800,
-        balance = Rgb(0.86f, 0.97f, 1.18f), crosstalk = 0.06f, layerGamma = Rgb(1.04f, 1.0f, 0.97f),
-        toe = Rgb(-4.8f, -4.4f, -4.3f), interlayer = 0.12f,
-        contrast = 1.12f, black = Rgb(0.018f, 0.03f, 0.04f), white = 0.96f,
-        labTint = Rgb(0.98f, 1.0f, 1.04f), saturation = 0.98f,
+    val Oro = FilmStock(
+        id = "oro", displayName = "Oro", iso = 200,
+        exposureEv = 0.15f, crosstalk = 0.04f, layerGamma = Rgb(1.04f, 1.0f, 0.92f),
+        toe = Rgb(-4.4f, -4.7f, -5.0f), interlayer = 0.12f,
+        contrast = 1.08f, black = Rgb(0.035f, 0.025f, 0.015f), white = 0.965f,
+        labTint = Rgb(1.12f, 1.03f, 0.80f), saturation = 1.05f,
         hueBands = listOf(
-            HueBand(hueDeg = 60f, widthDeg = 40f, chroma = 1.1f),                  // warm lights stay warm
-            HueBand(hueDeg = 195f, widthDeg = 50f, shiftDeg = 6f, chroma = 1.1f),  // teal
+            HueBand(hueDeg = 70f, widthDeg = 50f, shiftDeg = -6f, chroma = 1.25f),    // orange/yellow glow
+            HueBand(hueDeg = 142f, widthDeg = 45f, shiftDeg = -15f, chroma = 0.9f),   // greens → olive
+            HueBand(hueDeg = 255f, widthDeg = 55f, shiftDeg = -20f, chroma = 0.7f),   // blues → soft cyan
         ),
     )
 
-    /** Black and white, ISO 400: marked grain (shader), full blacks, rich mid tones. */
+    /**
+     * Portrait film, ISO 400: airy and pastel. Bright, low contrast, soft colours, peachy-pink skin,
+     * quiet greens, highlights that never clip.
+     */
+    val Ritratto = FilmStock(
+        id = "ritratto", displayName = "Ritratto", iso = 400,
+        exposureEv = 0.35f, crosstalk = 0.10f, toe = Rgb(-5.0f), shoulder = Rgb(6f), interlayer = 0.0f,
+        contrast = 0.86f, black = Rgb(0.045f, 0.042f, 0.046f), white = 0.97f, midGrey = 0.50f,
+        labTint = Rgb(1.04f, 1.0f, 0.99f), saturation = 0.72f,
+        hueBands = listOf(
+            HueBand(hueDeg = 50f, widthDeg = 35f, shiftDeg = -6f, chroma = 1.2f, lightness = 0.02f), // peachy skin
+            HueBand(hueDeg = 142f, widthDeg = 50f, shiftDeg = 10f, chroma = 0.7f),                   // quiet greens
+            HueBand(hueDeg = 255f, widthDeg = 50f, chroma = 0.85f, lightness = 0.03f),               // pale skies
+        ),
+    )
+
+    /**
+     * Slide film, ISO 100: dramatic. Very high contrast, inky blacks, dense saturated colours,
+     * deep cobalt skies, rich reds; a touch cool.
+     */
+    val Diapositiva = FilmStock(
+        id = "diapositiva", displayName = "Diapositiva", iso = 100,
+        exposureEv = -0.35f, highlightExpansion = 0.6f,
+        crosstalk = -0.02f, toe = Rgb(-3.0f), shoulder = Rgb(3.2f), curveSoftness = 0.9f, interlayer = 0.2f,
+        contrast = 1.6f, black = Rgb(0.008f, 0.008f, 0.014f), white = 0.98f, midGrey = 0.42f,
+        labTint = Rgb(0.98f, 1.0f, 1.05f), saturation = 1.2f,
+        hueBands = listOf(
+            HueBand(hueDeg = 255f, widthDeg = 50f, shiftDeg = -5f, chroma = 1.12f, lightness = -0.03f), // deep skies
+            HueBand(hueDeg = 30f, widthDeg = 35f, chroma = 1.15f),                                       // rich reds
+            HueBand(hueDeg = 142f, widthDeg = 40f, chroma = 1.15f, lightness = -0.02f),                  // deep greens
+        ),
+    )
+
+    /**
+     * Night film, ISO 800, balanced for artificial light: a clear teal-blue cast, cyan shadows,
+     * while lamps and warm lights stay orange. The red halos come from the shader (step 3).
+     */
+    val Notte = FilmStock(
+        id = "notte", displayName = "Notte", iso = 800,
+        exposureEv = 0.2f, crosstalk = 0.04f, layerGamma = Rgb(1.08f, 1.0f, 0.95f),
+        toe = Rgb(-4.8f, -4.4f, -4.3f), interlayer = 0.15f,
+        contrast = 1.15f, black = Rgb(0.015f, 0.035f, 0.05f), white = 0.96f,
+        labTint = Rgb(0.86f, 1.0f, 1.16f), saturation = 1.05f,
+        hueBands = listOf(
+            HueBand(hueDeg = 60f, widthDeg = 40f, chroma = 1.35f, lightness = 0.02f), // lamps stay orange
+            HueBand(hueDeg = 30f, widthDeg = 30f, chroma = 1.2f),                     // neon reds
+            HueBand(hueDeg = 195f, widthDeg = 60f, shiftDeg = 8f, chroma = 1.25f),    // teal
+        ),
+    )
+
+    /**
+     * Black and white, ISO 400, with a red-filter response: darker skies, bright skin, strong
+     * contrast, full blacks, slightly warm paper.
+     */
     val BiancoENero = FilmStock(
         id = "bianco_e_nero", displayName = "Bianco e nero", iso = 400,
-        monochrome = Rgb(0.34f, 0.54f, 0.12f), toe = Rgb(-4.0f), shoulder = Rgb(4.4f),
-        contrast = 1.3f, black = Rgb(0.02f), white = 0.97f, midGrey = 0.45f,
-        paperTone = Rgb(1.0f, 0.99f, 0.975f),
+        monochrome = Rgb(0.55f, 0.38f, 0.07f), toe = Rgb(-3.8f), shoulder = Rgb(4.2f),
+        contrast = 1.5f, black = Rgb(0.012f), white = 0.97f, midGrey = 0.45f,
+        paperTone = Rgb(1.0f, 0.985f, 0.95f),
     )
 
     val all = listOf(UsaEGetta, Oro, Ritratto, Diapositiva, Notte, BiancoENero)

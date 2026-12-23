@@ -128,9 +128,11 @@ class FilmModel(val stock: FilmStock) {
         if (stock.saturation == 1f && stock.hueBands.isEmpty()) return lin
         val lab = Oklab.fromLinear(lin)
         var l = lab[0]
-        var c = sqrt(lab[1] * lab[1] + lab[2] * lab[2]) * stock.saturation
+        var c = sqrt(lab[1] * lab[1] + lab[2] * lab[2])
         var h = Math.toDegrees(atan2(lab[2], lab[1]).toDouble()).toFloat()
-        val chromaRamp = min(c / 0.04f, 1f)
+        // Colour adjustments fade in with chroma: greys and the film's own grey cast stay put.
+        val chromaRamp = ((c - CAST_CHROMA) / 0.05f).coerceIn(0f, 1f)
+        c *= 1f + (stock.saturation - 1f) * chromaRamp
         if (chromaRamp > 0f) {
             var dh = 0f
             var dc = 1f
@@ -185,6 +187,8 @@ class FilmModel(val stock: FilmStock) {
     companion object {
         const val LUT_SIZE = 33
         private const val MID = 0.18f
+        /** Oklab chroma below which a colour counts as a (cast) grey. */
+        private const val CAST_CHROMA = 0.025f
         private val LN2 = ln(2f)
 
         private fun log2(v: Float) = ln(v) / LN2

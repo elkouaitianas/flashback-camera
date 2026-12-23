@@ -550,3 +550,17 @@ python3 tools/lookdev/contact_sheet.py build/lookdev tools/lookdev/photos
 - **Foto ruotate.** Lo script rispetta l'orientamento EXIF.
 
 Bozza con le foto libere: `docs/lookdev/f011_bozza2.html`.
+
+**Bozza 3 (2026-12-23).** Il PO vede poche differenze tra le pellicole. Le ho allontanate molto:
+- **Usa e getta:** incrocio forte di colori (ombre ciano-verdi, luci gialle), contrasto alto, rossi e gialli accesi, verdi e cieli verso il turchese.
+- **Oro:** tutto dorato, cieli verso un ciano tenue, verdi verso l'oliva.
+- **Ritratto:** chiara, morbida, pastello, pelle color pesca.
+- **Diapositiva:** contrasto molto alto, neri d'inchiostro, colori densi.
+- **Notte:** dominante turchese-blu, con le luci delle lampade che restano arancioni.
+- **Bianco e nero:** risposta "filtro rosso" (cieli scuri, pelle chiara), contrasto forte.
+
+Due correzioni nel modello:
+- la dominante di una pellicola è data dal bilanciamento del laboratorio (`labTint`), perché `balance` viene in gran parte neutralizzato sul grigio medio;
+- la saturazione e le correzioni per tinta non toccano i grigi, né la dominante grigia della pellicola (soglia di croma Oklab 0,025).
+
+Il test sulle differenze tra pellicole ora chiede uno scarto medio di almeno 0,06, prima era 0,03. Bozza con le foto libere: `docs/lookdev/f011_bozza3.html`.
